@@ -39,7 +39,6 @@ SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.normpath(os.path.join(PROJ, 
 OUT = os.path.join(PROJ, 'src', 'cad2d.js')
 TMP = os.environ.get('CAD2D_TMP') or tempfile.mkdtemp(prefix='cad2d_')
 if os.environ.get('OCP_PKG'):
-    if os.environ.get('OCP_PKG'):
     sys.path.insert(0, os.environ['OCP_PKG'])
 T0 = time.time()
 
