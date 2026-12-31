@@ -225,7 +225,7 @@ const BIO_DATA = (() => {
 
   const DEFAULTS = {
     // robot pose on the field (red alliance, shooting from the audience side toward the HIVE at y = 72)
-    robotY: 12,                 // robot centre, inches from the audience wall (range 7.4 .. 44.4); the Launch Ramp (75 deg) scores from 7.4 to 34.8 in
+    robotY: 12,                 // robot centre, inches from the audience wall (range 7.4 .. 44.4); the Launch Ramp (75 deg) scores from 7.4 to 31.1 in (state 0)
     // launcher: the POLLEN leaves at the exit face of the Launch Ramp (original CAD): 75.0 deg up from (4.681, 12.028) in,
     // for every hood setting.  p.hoodAngle is the rack setting of the hood drawing (original CAD: 43.3 deg).
     launchForward: CAD.shooter.exit[0],   // release point ahead of the robot centre (in; negative = behind)

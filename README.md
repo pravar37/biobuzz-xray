@@ -20,6 +20,10 @@ A side-view model of the BIOBUZZ robot, built from the original robot CAD
 - **Up close:** slow-motion animation of one POLLEN: floor, Ramp Plate, chute under the
   Simba's Wheel rollers, ball-guide hook, under the drum, round the Launch Ramp groove, out at 75°.
 - **Distance table:** RPM window for each robot distance.
+- **HIVE TIP:** the HIVE rocks 52.85 deg about the pivot (2 s animation) when the 8th POLLEN lands: the full
+  CELL goes down, its POLLEN spills to the floor, and the other CELL comes up at the far end of the pivot,
+  facing the far side. In state 1 (far-side CELL B up) no audience-side shot scores: the POLLEN comes down
+  at 64 - 69 deg along the mouth face and clips the ridge edge (a clean drop needs 70.8 deg or more).
 
 ## What the numbers mean (read this before you use them)
 
@@ -32,7 +36,8 @@ A side-view model of the BIOBUZZ robot, built from the original robot CAD
   ball grip 0.60, drag (Cd 0.50), spin ratio -0.67, ball mass 25 g. A 10 % change in grip moves
   every RPM by about 10 %. Use the table as a starting point, then set the real RPM on the robot
   (start at 12 in from the wall, 2,400 rpm, change by 50 rpm).
-- Default shot (25 g, state 0): scores from 7.4 to 34.8 in; 2,430 rpm covers 7.4 ... 30.3 in.
+- Default shot (25 g, state 0): scores from 7.4 to 31.1 in; 2,430 rpm covers 7.4 ... 30.3 in.
+  State 1 (after a TIP, far-side CELL B up): no RPM scores from the audience side.
 
 Details, corrections and what was withdrawn: `docs/hood_fix_paper/CORRECTION.md`.
 
@@ -41,7 +46,7 @@ Details, corrections and what was withdrawn: `docs/hood_fix_paper/CORRECTION.md`
 - `index.html` - the built app (one file, used by GitHub Pages)
 - `src/` - `page.html` (layout and style), `data.js` (CAD constants), `model.js` (geometry,
   physics, solver), `ui.js` (drawing), `cad2d.js` (CAD drawing data extracted from the STEP file)
-- `test/model.test.js` - 187 checks (`node test/model.test.js`)
+- `test/model.test.js` - 196 checks (`node test/model.test.js`)
 - `tools/extract_cad2d.py` - rebuilds `src/cad2d.js` from the original STEP file (about 7 minutes;
   needs Python 3 with OCP (OpenCASCADE) and PIL; if OCP is not importable directly, set the
   environment variable `OCP_PKG` to the folder that holds the OCP package)
@@ -59,7 +64,7 @@ https://github.com/genfire209/biobuzz-auto-simulator
 
 ```
 node build.js             # writes index.html
-node test/model.test.js   # 187 checks
+node test/model.test.js   # 196 checks
 python tools/extract_cad2d.py "path/to/Master Assembly (1).before-hood-fix.step"   # only if the CAD drawing changes
 ```
 

@@ -33,20 +33,23 @@ const atAngle = (base, a) => { const e = onGuide(a); return { ...base, launchFor
   ok('HIVE state 0: audience-side CELL A opening starts at the flat edge', near(c0.A.open[0][0], g.flat[0], 1e-9) && near(c0.A.open[0][1], g.flat[1], 1e-9));
   ok('HIVE state 0: CELL A opening peak at the computed peak', near(c0.A.open[1][0], g.peak[0], 1e-9) && near(c0.A.open[1][1], g.peak[1], 1e-9));
   ok('HIVE state 0: down CELL B lowest corner ~ manual bottom 30.6 (within 4 in)', Math.abs(Math.min(...c0.B.corners.map((q) => q[1])) - MANUAL.hiveBottom) < 4, Math.min(...c0.B.corners.map((q) => q[1])));
-  const c1 = M.hiveCells(Math.PI);
-  ok('HIVE state 1: far-side CELL B opening starts at the same flat edge', near(c1.B.open[0][0], g.flat[0], 1e-9) && near(c1.B.open[0][1], g.flat[1], 1e-9));
-  ok('HIVE state 1: CELL B opening points below the flat edge', c1.B.open[1][1] < g.flat[1] - 12, c1.B.open[1]);
+  const phiT = g.phiTip, c1 = M.hiveCells(phiT), mirY = 2 * MANUAL.pivotY;
+  ok('HIVE tip: 52.85 deg rock (2 x 26.42 deg); state 1 = body rotated 2*alpha about the pivot', near(phiT * R2D, 52.8485, 0.001) && near(phiT, 2 * g.alphaRad, 1e-12), phiT * R2D);
+  ok('HIVE state 1: far-side CELL B is up at the far end, opening starts at the mirrored flat edge (91.22, 53.5)', near(c1.B.open[0][0], mirY - g.flat[0], 1e-9) && near(c1.B.open[0][1], g.flat[1], 1e-9) && near(c1.B.open[0][0], 91.218, 0.002) && c1.B.open[0][0] > MANUAL.pivotY + 15, c1.B.open[0]);
+  ok('HIVE state 1: CELL B opening ends at the mirrored ridge (84.99, 66.04)', near(c1.B.open[1][0], mirY - g.peak[0], 1e-9) && near(c1.B.open[1][1], g.peak[1], 1e-9) && near(c1.B.open[1][0], 84.988, 0.002) && near(c1.B.open[1][1], 66.037, 0.002), c1.B.open[1]);
+  ok('HIVE state 1: down CELL A on the audience side (34.4 .. 52.3 in), up CELL B on the far side (48.1 .. 66.0 in): the HIVE spans 34.4 .. 66.0 in', near(Math.min(...c1.A.corners.map((q) => q[1])), 34.4, 1e-9) && near(Math.max(...c1.A.corners.map((q) => q[1])), 52.294, 0.01) && near(Math.min(...c1.B.corners.map((q) => q[1])), 48.14, 0.01) && near(Math.max(...c1.B.corners.map((q) => q[1])), g.peak[1], 1e-9) && c1.A.open[0][0] < MANUAL.pivotY - 15 && c1.B.open[0][0] > MANUAL.pivotY + 15, [c1.A.corners.map((q) => +q[1].toFixed(2)), c1.B.corners.map((q) => +q[1].toFixed(2))]);
   const o0 = M.opening(0, MANUAL.pollenDia / 2), o1 = M.opening(1, MANUAL.pollenDia / 2);
   ok('opening(0): A is the flat edge, B is the peak', near(o0.A[0], g.flat[0], 1e-9) && near(o0.B[0], g.peak[0], 1e-9));
-  ok('opening(1): A is the flat edge, B is below it', near(o1.A[0], g.flat[0], 1e-9) && near(o1.B[1], g.flat[1] - 14 * g.t0[1], 1e-9));
-  ok('opening: ball-centre window sMin = R, sMax = 14 - R/sin(roof)', near(o0.sMin, 1.4, 1e-9) && near(o0.sMax, 14 - 1.4 / M.ROOF_SIN, 1e-9), [o0.sMin, o0.sMax]);
-  ok('opening: both stable states share the same outward normal', near(o0.n[0], o1.n[0], 1e-12) && near(o0.n[1], o1.n[1], 1e-12));
+  ok('opening(1): A is the far-side flat edge (bottom lip), B is the far-side ridge (top)', near(o1.A[0], mirY - g.flat[0], 1e-9) && near(o1.A[1], g.flat[1], 1e-9) && near(o1.B[0], mirY - g.peak[0], 1e-9) && near(o1.B[1], g.peak[1], 1e-9), [o1.A, o1.B]);
+  ok('opening: ball-centre window sMin = R, sMax = 14 - R/sin(roof)', near(o0.sMin, 1.4, 1e-9) && near(o0.sMax, 14 - 1.4 / M.ROOF_SIN, 1e-9) && near(o1.sMax, o0.sMax, 1e-12), [o0.sMin, o0.sMax]);
+  ok('opening: state 1 normal is state 0 mirrored (up and toward the far side); the two mouths do not share a place', near(o1.n[0], -o0.n[0], 1e-12) && near(o1.n[1], o0.n[1], 1e-12) && o1.n[0] > 0.8 && o0.n[0] < -0.8 && Math.hypot(o1.A[0] - o0.A[0], o1.A[1] - o0.A[1]) > 35, [o0.n, o1.n]);
   const w = M.bodyToWorld(15, 5, 0), b = M.worldToBody(w[0], w[1], 0);
   ok('bodyToWorld / worldToBody round trip', near(b[0], 15, 1e-9) && near(b[1], 5, 1e-9), b);
-  const w2 = M.bodyToWorld(-15, 5, Math.PI), b2 = M.worldToBody(w2[0], w2[1], Math.PI);
-  ok('bodyToWorld / worldToBody round trip at 180 deg', near(b2[0], -15, 1e-9) && near(b2[1], 5, 1e-9), b2);
-  ok('upCell: audience-side CELL A (+1) is up at state 0, far-side CELL B (-1) at state 1', M.upCell(0) === 1 && M.upCell(Math.PI) === -1);
-  ok('upCell: in a tip the up CELL switches when the mouth face is horizontal (26.3 deg in)', M.upCell(0.4) === 1 && M.upCell(0.5) === -1 && M.upCell(Math.PI + 0.4) === -1 && M.upCell(Math.PI + 0.5) === 1, [M.upCell(0.4), M.upCell(0.5), M.upCell(Math.PI + 0.4), M.upCell(Math.PI + 0.5)]);
+  const w2 = M.bodyToWorld(-15, 5, phiT), b2 = M.worldToBody(w2[0], w2[1], phiT);
+  ok('bodyToWorld / worldToBody round trip at the tipped pose (phiTip)', near(b2[0], -15, 1e-9) && near(b2[1], 5, 1e-9), b2);
+  ok('state 1 up mouth = state 0 up mouth mirrored across the vertical line y = pivotY (same heights, 31.1 in to the far side)', near(o1.A[0], mirY - o0.A[0], 1e-9) && near(o1.A[1], o0.A[1], 1e-9) && near(o1.B[0], mirY - o0.B[0], 1e-9) && near(o1.B[1], o0.B[1], 1e-9) && near(o1.t[0], -o0.t[0], 1e-12) && near(o1.t[1], o0.t[1], 1e-12));
+  ok('upCell: audience-side CELL A (+1) is up at state 0, far-side CELL B (-1) at state 1', M.upCell(0) === 1 && M.upCell(phiT) === -1);
+  ok('upCell: in a tip the up CELL switches halfway, when the mouth normal is horizontal (phi = alpha)', M.upCell(g.alphaRad * 0.98) === 1 && M.upCell(g.alphaRad * 1.02) === -1 && M.upCell(g.alphaRad + 0.4) === -1 && M.upCell(phiT - 0.01) === -1, [M.upCell(g.alphaRad * 0.98), M.upCell(g.alphaRad * 1.02)]);
 }
 
 // ---------- 2. Robot limits / CAD consistency (Master Assembly (1).step) ----------
@@ -251,21 +254,25 @@ const atAngle = (base, a) => { const e = onGuide(a); return { ...base, launchFor
   const sw20 = M.solveWindow(P({ ...FLAT, robotY: 20 }), 0);
   ok('old flat hood: solver at 20 in reports no window and no sweet spot (no crash)', sw20.windows.length === 0 && sw20.sweet === null && sw20.maxExit > 480, sw20.maxExit);
   // ORIGINAL CAD with the Launch Ramp (75.0 deg, 72 mm drum, 25 g ball): state 0 (CELL A up) scores from the back
-  // limit (7.39 in) to 34.77 in.  From 27 in the ball arcs high and drops into the CELL mouth from above; the
-  // windows get narrow toward the end (2 - 7 rpm at 34.5 .. 34.7 in), so the solver refines each local maximum.
+  // limit (7.39 in) to 31.08 in.  Near 30 in the window splits in two and the last window is narrow (31 in:
+  // 2,528 .. 2,539 rpm), so the solver refines each local maximum.  From 31.1 in the ball rises along the mouth
+  // face and its sphere clips the lip corner on the way up: no clean pass, so the window ends there.
   const swNew10 = M.solveWindow(P({ robotY: 10 }), 0), swNew12 = M.solveWindow(P({ robotY: 12 }), 0), swNew15 = M.solveWindow(P({ robotY: 15 }), 0);
   ok('Launch Ramp 75 deg, 25 g: state 0 windows at 10 in (2377..2584), 12 in (2341..2556), 15 in (2291..2516) rpm',
     swNew10.sweet && swNew12.sweet && swNew15.sweet && near(swNew10.sweet.lo, 2376.5, 1) && near(swNew10.sweet.hi, 2584.3, 1) && near(swNew12.sweet.lo, 2341.3, 1) && near(swNew12.sweet.hi, 2555.5, 1) && near(swNew15.sweet.lo, 2290.9, 1) && near(swNew15.sweet.hi, 2515.6, 1) && swNew10.windows.length === 1,
     [swNew10.sweet, swNew12.sweet, swNew15.sweet]);
-  ok('Launch Ramp 75 deg: scores at 7.4 in, 26 in, 34 in and 34.5 / 34.6 / 34.7 in, not at 34.8 in or farther', [7.4, 7.5, 8, 20, 25, 26, 30, 32, 34, 34.5, 34.6, 34.7].every((d) => M.solveWindow(P({ robotY: d }), 0).windows.length > 0) && [34.8, 35, 36, 40, 44].every((d) => M.solveWindow(P({ robotY: d }), 0).windows.length === 0));
-  ok('Launch Ramp 75 deg: solver finds the narrow windows (31 in has a second window 2,528..2,539 rpm; 34.5, 34.6, 34.7 in score at 3,030, 3,057, 3,084 rpm)', (() => { const w31 = M.solveWindow(P({ robotY: 31 }), 0); return w31.windows.length === 2 && near(w31.windows[1].lo, 2527.7, 1) && near(w31.windows[1].hi, 2539.3, 1) && [[34.5, 3030], [34.6, 3057], [34.7, 3084]].every(([y, r]) => M.evalShot(M.makeCtx(P({ robotY: y }), 0), r).zone === 'score' && M.solveWindow(P({ robotY: y }), 0).windows.some((q) => r >= q.lo && r <= q.hi)); })());
+  ok('Launch Ramp 75 deg: scores at 7.4 in, 26 in, 30 in and 31 in, not at 31.2 in or farther', [7.4, 7.5, 8, 20, 25, 26, 30, 31].every((d) => M.solveWindow(P({ robotY: d }), 0).windows.length > 0) && [31.2, 32, 34, 36, 40, 44].every((d) => M.solveWindow(P({ robotY: d }), 0).windows.length === 0));
+  ok('Launch Ramp 75 deg: solver finds the last narrow window (31 in: 2,528 .. 2,539 rpm, best 2,533, clearance 0.24 in)', (() => { const w31 = M.solveWindow(P({ robotY: 31 }), 0); return w31.windows.length === 1 && w31.sweet && near(w31.sweet.lo, 2527.7, 1) && near(w31.sweet.hi, 2539.3, 1) && near(w31.sweet.mid, 2533.5, 1) && near(w31.sweet.margin, 0.24, 0.01) && M.solveWindow(P({ robotY: 31.1 }), 0).windows.length === 0; })());
+  ok('Launch Ramp 75 deg: from 31.2 in no RPM scores; the long lobs clip the lip corner on the way up (31.5 in, 2,450 rpm: lip hit, gap -0.9 in, not a score)', [31.2, 31.5, 32, 34].every((y) => [2200, 2450, 2700, 3000].every((r) => M.evalShot(M.makeCtx(P({ robotY: y }), 0), r).zone !== 'score')) && (() => { const q = M.simulateShot(P({ robotY: 31.5 }), 0, 2450); return q.zone === 'lowRim' && Number.isFinite(q.gap) && q.gap < 0 && q.gap > -1.5 && near(q.hit.y, 52.782, 0.06) && near(q.hit.z, 53.5, 0.06); })());
+  ok('low-RPM shots far below the mouth stay SHORT with a finite clearance (27.5 in, 1,000 rpm: margin -9, gap 34.5 in, no rim flag)', (() => { const q = M.evalShot(M.makeCtx(P({ robotY: 27.5 }), 0), 1000); return q.zone === 'short' && q.margin <= -9 && Number.isFinite(q.gap) && q.gap > 10; })());
+  ok('a shot that rises along the face and crosses the plane line below the lip is SHORT (30 in, 2,140 rpm: clean pass, crossing 4.7 in below the lip, not a score)', (() => { const q = M.evalShot(M.makeCtx(P({ robotY: 30 }), 0), 2140); return q.zone === 'short' && q.margin < 0 && near(q.s, -4.74, 0.1) && Number.isFinite(q.gap) && q.gap > 0; })());
   ok('Launch Ramp 75 deg: one speed (2,430 rpm, state 0) scores at every distance from 7.4 to 30.3 in in 0.1 in steps', (() => { for (let y = 7.4; y <= 30.301; y += 0.1) if (M.evalShot(M.makeCtx(P({ robotY: y }), 0), 2430).margin < 0) return false; return true; })());
   ok('Launch Ramp 75 deg: one speed (2,430 rpm, state 0) scores at every distance from 7.5 to 25 in in 0.5 in steps', (() => { for (let y = 7.5; y <= 25.001; y += 0.5) if (M.evalShot(M.makeCtx(P({ robotY: y }), 0), 2430).margin < 0) return false; return true; })());
   ok('Launch Ramp 75 deg: default pose (12 in) scores at the default 2,450 rpm with more than 5 in clearance', M.simulateShot(P(), 0, DEFAULTS.shooter).zone === 'score' && M.simulateShot(P(), 0, DEFAULTS.shooter).margin > 5);
   ok('Launch Ramp: the hood rack setting does not change the shot (model ignores hoodAngle)', [43.3, 50, 60, 70].every((h) => M.simulateShot(P({ hoodAngle: h }), 0, 2450).margin === M.simulateShot(P({ hoodAngle: 43.3 }), 0, 2450).margin));
   // what-if (no ramp): the flat original hood (40 .. 43.3 deg) never scores; at 60 / 70 deg the solver finds windows
   ok('what-if flat: 40 deg and 43.3 deg do not score from any allowed position (both states)', [40, 43.3].every((a) => { for (const st of [0, 1]) for (let y = 7.4; y <= 44.41; y += 2.5) if (M.solveWindow(atAngle(P({ robotY: y }), a), st, { step: 60 }).windows.length) return false; return true; }));
-  ok('what-if steep: 60 deg at 10 in gives 2711..3115 rpm (state 0) and 2119..2507 rpm (state 1)', (() => { const a = M.solveWindow(atAngle(P({ robotY: 10 }), 60), 0), b = M.solveWindow(atAngle(P({ robotY: 10 }), 60), 1); return a.sweet && b.sweet && near(a.sweet.lo, 2711.3, 1) && near(a.sweet.hi, 3114.8, 1) && near(b.sweet.lo, 2118.5, 1) && near(b.sweet.hi, 2506.8, 1); })());
+  ok('what-if steep: 60 deg at 10 in gives 2711..3115 rpm (state 0); state 1 has no window (far-side mouth)', (() => { const a = M.solveWindow(atAngle(P({ robotY: 10 }), 60), 0), b = M.solveWindow(atAngle(P({ robotY: 10 }), 60), 1); return a.sweet && near(a.sweet.lo, 2711.3, 1) && near(a.sweet.hi, 3114.8, 1) && b.windows.length === 0 && b.sweet === null; })());
   ok('what-if steep: 70 deg still scores from 10 in', M.solveWindow(atAngle(P({ robotY: 10 }), 70), 0).windows.length > 0);
   // What-if: with a steeper release angle the same solver finds real windows.
   const ps = P(STEEP);
@@ -307,9 +314,10 @@ const atAngle = (base, a) => { const e = onGuide(a); return { ...base, launchFor
   }
   ok('sweep: every solved window is real (inside scores, edges miss)', sweepBad === 0, sweepBad);
   console.log('      sweep at 50/56.35/62 deg: ' + solvable + ' of ' + checked + ' poses can score within 6000 rpm');
-  // after a tip (state 1) the other CELL is up: lower opening, lower RPM window
+  // after a tip (state 1) the far-side CELL B is up and its mouth faces away from the audience: no audience-side shot
   const sw1 = M.solveWindow(P({ ...STEEP, robotY: 10 }), 1);
-  ok('state 1 window exists at 56.35 deg, 10 in and sits below the state 0 window', sw1.sweet && sw1.sweet.mid < sw.windows[0].mid - 300, sw1.windows);
+  ok('state 1 (far-side CELL B up): no RPM window at 56.35 deg / 10 in, at 75 deg from any legal position, or in between', sw1.windows.length === 0 && sw1.sweet === null && [7.4, 10, 12, 15, 20, 25, 30, 31, 37.5, 40, 44].every((y) => M.solveWindow(P({ robotY: y }), 1).windows.length === 0));
+  ok('state 1: a clean drop into the far-side mouth needs a 70.8 deg descent (model); the Launch Ramp gives at most 69.2 deg there', near(M.farSideNeedDeg(), 70.82, 0.03) && M.farSideNeedDeg() > 69.2, M.farSideNeedDeg());
 }
 
 // ---------- 7. Ball rest inside the CELL, tipping (what-if steeper release) ----------
@@ -348,11 +356,16 @@ const atAngle = (base, a) => { const e = onGuide(a); return { ...base, launchFor
   ok('HIVE TIP = 20 points', M.hivePoints(hive) === 20, M.hivePoints(hive));
   M.scorePollen(hive, p, { s: -15, t: 5 }); M.scorePollen(hive, p, { s: -15, t: 5 });
   ok('2 POLLEN left in CELL add 2 points each', M.hivePoints(hive) === 24, M.hivePoints(hive));
-  const sw1 = M.solveWindow(p, 1);
-  const shot1 = M.simulateShot(p, 1, sw1.sweet.mid);
-  ok('state 1 sweet spot scores', shot1.zone === 'score');
-  ok('state 1 rest is in CELL B body coords (negative s)', shot1.cellRest && shot1.cellRest.s < 0 && shot1.cellRest.s > -M.hiveGeometry().rOuter, shot1.cellRest);
-  ok('state 0 and state 1 windows are different', Math.abs(sw.sweet.mid - sw1.sweet.mid) > 50, [sw.sweet.mid, sw1.sweet.mid]);
+  // after the TIP the far-side CELL B is up: from the audience side no RPM scores; the shots miss or clip the ridge edge
+  const sw1 = M.solveWindow(p, 1), shot1 = M.simulateShot(p, 1, sw.sweet.mid);
+  ok('after the TIP (state 1): solver finds no window and no sweet spot at 56.35 deg / 10 in', sw1.windows.length === 0 && sw1.sweet === null, sw1.windows);
+  ok('state 1: shots from the audience side never score and never rest in a CELL (fall short or clip the rim)', [1500, 2000, 2200, 2450, 2700, 3000].every((r) => { const q = M.simulateShot(p, 1, r); return q.zone !== 'score' && q.cellRest === null; }) && shot1.zone !== 'score' && shot1.cellRest === null, shot1.zone);
+  // the ridge hit is the ridge corner of the far-side mouth: y 84.99, z 66.04 in (state-1 ridge, mirrored from the audience-side one)
+  { const q = M.simulateShot(P(), 1, 3010); ok('state 1: a lob that reaches the far-side mouth hits the ridge corner at (84.99, 66.04) and clanks away, clearance -1.3 in (finite)', q.zone === 'highRim' && q.hit && near(q.hit.y, 84.988, 0.05) && near(q.hit.z, 66.037, 0.05) && q.margin < 0 && Number.isFinite(q.gap) && near(q.gap, -1.28, 0.05), [q.zone, q.hit && q.hit.y, q.hit && q.hit.z, q.margin, q.gap]); }
+  // what-if very steep (85 deg) from 10 in: the far-side mouth can be scored when the drop is steep enough
+  { const p85 = atAngle(P({ robotY: 10 }), 85), s85 = M.solveWindow(p85, 1), q = M.simulateShot(p85, 1, s85.sweet.mid);
+    ok('what-if 85 deg, 10 in, state 1: a steep drop scores into the far-side CELL B (window 4,142.6..4,187.6 rpm, 2.6 in clear, entry 83 deg, rest in CELL B)', s85.sweet && near(s85.sweet.lo, 4142.6, 1) && near(s85.sweet.hi, 4187.6, 1) && near(s85.sweet.margin, 2.64, 0.01) && q.zone === 'score' && q.cellRest && near(q.cellRest.s, -10.82, 0.01) && near(q.cellRest.t, 1.4, 0.01) && q.cross.entryDeg > M.farSideNeedDeg() && M.evalShot(M.makeCtx(p85, 1), s85.sweet.lo - 2).zone === 'highRim' && M.evalShot(M.makeCtx(p85, 1), s85.sweet.hi + 2).zone === 'lowRim', [s85.windows, q.zone, q.cellRest]); }
+  ok('every crossed shot in a scan has a finite clearance (no Infinity)', (() => { let n = 0, bad = 0; for (const st of [0, 1]) for (let y = 7.4; y <= 37.5; y += 1.7) { const c = M.makeCtx(P({ robotY: y }), st); for (let r = 0; r <= 6000; r += 50) { const e = M.evalShot(c, r); if (e.crossed) { n++; if (!Number.isFinite(e.gap)) bad++; } } } return n > 1000 && bad === 0; })());
 }
 
 // ---------- 8. Launcher travel (hood arc) in the trace ----------
@@ -497,7 +510,7 @@ const atAngle = (base, a) => { const e = onGuide(a); return { ...base, launchFor
 // ---------- 14. Animation shot (simulateShot) vs solver shot (evalShot) ----------
 // The up-close animation uses simulateShot (1 ms trace) and the solver uses evalShot (3 ms).  Both must agree on
 // score/miss at every robot position, including 25.9 .. 29.2 in where the launch point sits inside the slab of
-// the mouth-plane line and 27 .. 34 in where the ball drops into the mouth from above.  Only a shot within
+// the mouth-plane line and 27 .. 31 in where the ball drops into the mouth from above.  Only a shot within
 // 0.05 in of the rim (knife edge, time step noise) may differ.
 {
   const ys = [7.4, 9, 12, 15, 20, 24, 25.5, 25.9, 26, 27, 28, 29, 29.2, 30, 34, 36, 40, 44];
@@ -513,7 +526,7 @@ const atAngle = (base, a) => { const e = onGuide(a); return { ...base, launchFor
     }
   }
   ok('simulateShot (animation) and evalShot (solver) agree on score/miss at every robot position (' + n + ' shots; only knife-edge margins < 0.05 in may differ)', real === 0 && n >= 640, { n, real, knife });
-  ok('far drop-in shots score in the animation too: 27, 30, 32 and 34 in at the solved best rpm', [27, 30, 32, 34].every((y) => { const w = M.solveWindow(P({ robotY: y }), 0); return w.sweet && M.simulateShot(P({ robotY: y }), 0, w.sweet.mid).zone === 'score'; }));
+  ok('far drop-in shots score in the animation too: 27, 28, 30 and 31 in at the solved best rpm', [27, 28, 30, 31].every((y) => { const w = M.solveWindow(P({ robotY: y }), 0); return w.sweet && M.simulateShot(P({ robotY: y }), 0, w.sweet.mid).zone === 'score'; }));
 }
 
 // ---------- 15. Solver RPM windows vs a 1 rpm scan ----------

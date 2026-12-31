@@ -485,7 +485,7 @@ const BIO_DATA = (() => {
 
   const DEFAULTS = {
     // robot pose on the field (red alliance, shooting from the audience side toward the HIVE at y = 72)
-    robotY: 12,                 // robot centre, inches from the audience wall (range 7.4 .. 44.4); the Launch Ramp (75 deg) scores from 7.4 to 34.8 in
+    robotY: 12,                 // robot centre, inches from the audience wall (range 7.4 .. 44.4); the Launch Ramp (75 deg) scores from 7.4 to 31.1 in (state 0)
     // launcher: the POLLEN leaves at the exit face of the Launch Ramp (original CAD): 75.0 deg up from (4.681, 12.028) in,
     // for every hood setting.  p.hoodAngle is the rack setting of the hood drawing (original CAD: 43.3 deg).
     launchForward: CAD.shooter.exit[0],   // release point ahead of the robot centre (in; negative = behind)
@@ -535,6 +535,13 @@ const BIO_CAD2D = {"meta":{"source":"Master Assembly (1).before-hood-fix.step (M
 //   audience), t0 = along the opening face from the flat edge to the ridge. CELL A sits at s > 0 (audience side),
 //   CELL B at s < 0. The mouth is the pentagon face at s = +/-rOuter (20 wide x 14 tall, shoulder 7.61, ridge at 14).
 //   Each CELL's pocket is a pentagon prism of depth 12.04 in.
+//   Stable states: the beam of two CELLS rests at +alpha (state 0, audience-side CELL A up) or -alpha (state 1,
+//   far-side CELL B up) from horizontal, so a TIP is a 2*alpha rock over the pivot (0.92 rad, 52.85 deg). Manual
+//   Fig 9-10 gives a 30 deg rest tilt (60 deg between the states, field CAD tipDeg 60); the model takes alpha from
+//   the manual heights 53.5 / 65.6 in.  In state 1 the up CELL B mouth is the state-0 CELL A mouth mirrored across
+//   the vertical line through the pivot (y = 72): same heights, 31.1 in to the far side; the mouths do not share a place.
+//   A TIP lowers the full CELL on its own side and brings the other CELL up at the other end of the pivot, with its
+//   mouth facing the far side (+y): the two stable states do NOT share an opening place.
 const BIO_MODEL = ((D) => {
   const { INCH_M, D2R, R2D, MANUAL, CAD } = D;
 
@@ -554,20 +561,43 @@ const BIO_MODEL = ((D) => {
     const peak = [flat[0] + MANUAL.openH * t0[0], flat[1] + MANUAL.openH * t0[1]];
     const hMax = MANUAL.openH - (MANUAL.pollenDia / 2) / ROOF_SIN;   // ball-centre ceiling under the gable (at x = 0)
     _g = {
-      rOuter, rInner, sinA, cosA, alphaRad: alpha, alphaDeg: alpha * R2D, u0, t0, flat, peak, roofSin: ROOF_SIN, hMax,
+      rOuter, rInner, sinA, cosA,       alphaRad: alpha, alphaDeg: alpha * R2D, phiTip: 2 * alpha, u0, t0, flat, peak, roofSin: ROOF_SIN, hMax,
       gap: MANUAL.gap, cellDepth: MANUAL.cellDepth, span: MANUAL.hiveSpan, openW: MANUAL.openW, openH: MANUAL.openH,
     };
     return _g;
   }
 
+  // Body rotation of the HIVE in stable state 0 (audience-side CELL A up) and state 1 (far-side CELL B up): the
+  // tip is a rock of 2*alpha about the pivot.  State 1 is the state-0 body rotated by 2*alpha: the up CELL B mouth
+  // is the state-0 CELL A mouth mirrored across the vertical line through the pivot (same heights, far side).
+  function hivePhi(state) { return state === 0 ? 0 : hiveGeometry().phiTip; }
   // Scoring mouth in side view for stable state 0 (audience-side CELL A up) or 1 (far-side CELL B up).
-  // A = flat-edge corner (same point in both stable states), B = ridge corner, t runs from A to B.
+  // A = flat-edge corner (BOTTOM of the mouth), B = ridge corner (TOP of the mouth), t runs from A to B,
+  // n = outward normal of the mouth face. State 1: the same mouth at the far side, facing up and toward +y.
   function opening(state, R) {
     const g = hiveGeometry();
-    const t = state === 0 ? g.t0 : [-g.t0[0], -g.t0[1]];
-    const A = g.flat;
+    const t = state === 0 ? g.t0 : [-g.t0[0], g.t0[1]];
+    const n = state === 0 ? g.u0 : [-g.u0[0], g.u0[1]];
+    const A = state === 0 ? g.flat : [2 * MANUAL.pivotY - g.flat[0], g.flat[1]];
     const B = [A[0] + MANUAL.openH * t[0], A[1] + MANUAL.openH * t[1]];
-    return { state, A, B, n: g.u0, t, sMin: R, sMax: MANUAL.openH - R / g.roofSin, depth: MANUAL.cellDepth, R };
+    return { state, A, B, n, t, sMin: R, sMax: MANUAL.openH - R / g.roofSin, depth: MANUAL.cellDepth, R };
+  }
+
+  // State 1 (far-side CELL B up): the mouth faces up and away from the audience.  A POLLEN that comes from the
+  // audience side reaches the mouth face from above and falls along it (its centre never gets more than one radius
+  // in front of the face), so it passes cleanly only if its descent at the mouth plane is steep enough.  With
+  // beta = theta + alpha - 90 deg (theta = descent below horizontal at the mouth plane) the cut circle fits the
+  // opening for one centre height h0 iff  2R/sqrt(1+sin^2 beta) <= h0 <= openH - R*sqrt(S^2+sin^2 beta)/(S sin beta).
+  // farSideNeedDeg() returns the limit theta* (degrees): a clean drop into the far-side mouth needs theta >= theta*.
+  // FAR_DROP_DEG: the descent the Launch Ramp (75.0 deg) gives at the far-side mouth plane: model scan over robot
+  // positions 7.39 .. 37.5 in and 0 .. 6000 rpm, crossings within 2 in of the far-side mouth: 64.2 .. 69.2 deg.
+  const FAR_DROP_DEG = [64, 69];
+  function farSideNeedDeg() {
+    const R = MANUAL.pollenDia / 2, S = ROOF_SIN, g = hiveGeometry();
+    const f = (b) => 2 * R / Math.sqrt(1 + b * b) + R * Math.sqrt(S * S + b * b) / (b * S) - MANUAL.openH;   // b = sin(beta)
+    let lo = 1e-6, hi = 1;
+    for (let i = 0; i < 80; i++) { const m = 0.5 * (lo + hi); if (f(m) > 0) lo = m; else hi = m; }
+    return 90 - g.alphaDeg + Math.asin(hi) * R2D;
   }
 
   function rot2(x, z, phi) { const c = Math.cos(phi), s = Math.sin(phi); return [x * c - z * s, x * s + z * c]; }
@@ -580,10 +610,11 @@ const BIO_MODEL = ((D) => {
     return [r[0] * g.u0[0] + r[1] * g.u0[1], r[0] * g.t0[0] + r[1] * g.t0[1]];
   }
   // Which CELL faces up at HIVE body rotation phi: +1 = audience-side CELL A (+s), -1 = far-side CELL B (-s).
-  // The open CELL is the one whose mouth normal (CELL A: +u0, CELL B: -u0) points up, so the two switch when
-  // the mouth face passes horizontal (26.3 deg into a 180 deg tip from either stable state). Same as the state at rest.
+  // The open CELL is the one whose mouth normal (CELL A: +u0, CELL B: -u0) points up, so the two switch halfway
+  // through a tip: when the mouth normal passes horizontal (the mouth faces straight ahead, phi = alpha). Same as
+  // the state at rest (0 and phiTip).
   function upCell(phi) { const g = hiveGeometry(); return (g.u0[0] * Math.sin(phi) + g.u0[1] * Math.cos(phi)) > 0 ? 1 : -1; }
-  // Both CELLS at a HIVE body rotation phi (0 = stable state 0, PI = stable state 1).
+  // Both CELLS at a HIVE body rotation phi (0 = stable state 0, phiTip = stable state 1).
   function hiveCells(phi) {
     const g = hiveGeometry(), rO = g.rOuter, rI = g.rInner, H = MANUAL.openH;
     const mk = (id, sign) => {
@@ -652,10 +683,11 @@ const BIO_MODEL = ((D) => {
   // The ball passed cleanly through the mouth (δ <= -R). Continue in raw body coordinates of the up CELL:
   //   CELL A (state 0): s in [rInner + R, rOuter], t in [R, hMax]   (s grows toward the mouth)
   //   CELL B (state 1): s in [-rOuter, -(rInner + R)], t in [R, hMax]
-  // Gravity pulls toward (-s, -t), so POLLEN settle in the pocket at the back-bottom corner.
+  // Body-frame gravity pulls toward the back wall of the up CELL (state 0: -s, state 1: +s) and toward its floor
+  // (t = 0), so POLLEN settle in the pocket at the back-bottom corner.
   function inCellFrom(c, st) {
     const g = hiveGeometry(), R = c.R, Hmax = MANUAL.openH - R / ROOF_SIN;
-    const state = c.state, phi = state === 0 ? 0 : Math.PI;
+    const state = c.state, phi = hivePhi(state);
     const pr = rot2(st.y - MANUAL.pivotY * INCH_M, st.z - MANUAL.pivotZ * INCH_M, -phi);
     const vr = rot2(st.vy, st.vz, -phi);
     let s = (pr[0] * g.u0[0] + pr[1] * g.u0[1]) / INCH_M;     // raw body s (in)
@@ -664,7 +696,9 @@ const BIO_MODEL = ((D) => {
     let vh = (vr[0] * g.t0[0] + vr[1] * g.t0[1]) / INCH_M;
     const lo = state === 0 ? g.rInner + R : -g.rOuter;
     const hi = state === 0 ? g.rOuter : -(g.rInner + R);
-    const gs = -c.g * Math.sin(g.alphaRad) / INCH_M, gh = -c.g * Math.cos(g.alphaRad) / INCH_M; // in/s^2
+    // body-frame gravity: toward the back wall of the up CELL (s = -sign or +sign: state 0 pulls toward -s, state 1
+    // toward +s) and toward the floor (t = 0), same as the world gravity under the body rotation hivePhi(state)
+    const gs = (state === 0 ? -1 : 1) * c.g * Math.sin(g.alphaRad) / INCH_M, gh = -c.g * Math.cos(g.alphaRad) / INCH_M; // in/s^2
     const e = 0.42, mu = 0.86, dt = 0.0005;
     const out = [];
     let ts = 0, n = 0, settled = false;
@@ -702,7 +736,7 @@ const BIO_MODEL = ((D) => {
   // flies on and lands in front, and a high shot sails over the CELL and lands behind the HIVE.
   function missTrace(c, spin, vy0, vz0) {
     const g = hiveGeometry(), R = c.R, Hh = MANUAL.openH, floor = 0.45 * R * INCH_M, dt = 0.001;
-    const rI = g.rInner, rO = g.rOuter, phi = c.state === 0 ? 0 : Math.PI, cp = Math.cos(phi), sp = Math.sin(phi);
+    const rI = g.rInner, rO = g.rOuter, phi = hivePhi(c.state), cp = Math.cos(phi), sp = Math.sin(phi);
     const sig = c.state === 0 ? 1 : -1;                     // q = sig * s, so the up CELL is always q in [rI, rO]
     const ux = g.u0[0], uz = g.u0[1], tx = g.t0[0], tz = g.t0[1], py0 = MANUAL.pivotY, pz0 = MANUAL.pivotZ;
     const hub = 1.2 + R, e = 0.35, kt = 0.8, A = [0, 0];
@@ -855,7 +889,7 @@ const BIO_MODEL = ((D) => {
     const maxT = 5;
     // mouth-window trackers (inches)
     let inWin = false, winDone = false, lipHit = false, roofHit = false;
-    let cTop = Infinity, cBot = Infinity, gLip = Infinity, gRoof = Infinity;
+    let cTop = Infinity, cBot = Infinity, gLip = Infinity, gRoof = Infinity, cTopB = Infinity, cBotB = Infinity;
     let crossed = false, cross = null, crossState = null, inside = null, last = null;
     const sample = (yy, zz, dd) => {
       const dm = dd / INCH_M;
@@ -906,6 +940,23 @@ const BIO_MODEL = ((D) => {
           inside = { y: iy, z: iz, vy, vz, t: pt + f * dt };
           inWin = false; winDone = true;
         } else if (inWin) sample(y, z, dN);
+        // a ball that is cut by the mouth face before any front-side window opens (a steep drop onto a mouth that
+        // faces away: state 1): keep the true clearances to the lip edge and the gable roof (gl / gr, the same
+        // quantities sample() uses for the gap), and the cut-circle clearance to the opening (cBotB / cTopB): circle
+        // below the lip or above the ridge = distance to the edge line minus R; centre in the band = hh - rho above
+        // the lip, Hh - hh - rho/S under the roof
+        if (cTop === Infinity && Math.abs(dN) <= Rm) {
+          const dmB = dN / INCH_M, hhB = ((y - c.Ax) * c.tx + (z - c.Az) * c.tz) / INCH_M;
+          if (hhB > -R - 0.5 && hhB < Hh + R + 0.5) {
+            const rhoB = Math.sqrt(Math.max(0, R * R - dmB * dmB));
+            const gl = Math.hypot(dmB, hhB) - R, gr = hhB < Hh ? S * (Hh - hhB) - rhoB : Math.hypot(dmB, hhB - Hh) - R;
+            if (gl < gLip) gLip = gl;
+            if (gr < gRoof) gRoof = gr;
+            const b1 = hhB < 0 ? gl : hhB - rhoB, t1 = hhB > Hh ? gr : Hh - hhB - rhoB / S;
+            if (b1 < cBotB) cBotB = b1;
+            if (t1 < cTopB) cTopB = t1;
+          }
+        }
       }
       // centre crossing of the mouth plane
       if (!crossed && dPrev >= 0 && dN < 0) {
@@ -923,9 +974,23 @@ const BIO_MODEL = ((D) => {
       if (z <= floor || y > 108 * INCH_M) break;
     }
     endY = y; endZ = z; endT = t; last = { y, z, vy, vz, t };
-    // a centre crossing that never opened the front window (shot that came up from behind the plane line and fell back
-    // across its extension far below the opening): judge it at the crossing point itself, so it cannot score
-    if (crossed && cTop === Infinity) sample(crossState.y, crossState.z, 0);
+    // a centre crossing that never opened a front-side window: a steep drop onto the far-side CELL (state 1) or a shot
+    // that fell back across the mouth plane line far from the opening.  The cut-circle samples near the mouth
+    // (cTopB / cBotB) judge the pass; the centre must cross inside the opening (flat edge A at s = 0, ridge at s = Hh).
+    if (crossed && cTop === Infinity) {
+      if (cTopB === Infinity && cBotB === Infinity) {
+        // the sphere never comes near the mouth: judge the crossing point on the plane line itself (cannot score)
+        const hhX = ((crossState.y - c.Ax) * c.tx + (crossState.z - c.Az) * c.tz) / INCH_M;
+        cTop = -9; cBot = -9; gLip = Math.abs(hhX) - R; gRoof = S * (Hh - hhX) - R;
+      } else {
+        cTop = cTopB; cBot = cBotB;
+        if (cTop < 0) roofHit = true;
+        if (cBot < 0) lipHit = true;
+        if (cross && cross.s > 0 && cross.s < Hh) {
+          if (Math.min(cTop, cBot) >= 0) inside = { y: crossState.y, z: crossState.z, vy: crossState.vy, vz: crossState.vz, t: crossState.t };
+        } else { cBot = Math.min(cBot, -9); cTop = Math.min(cTop, -9); }      // crossing outside the opening: no clean pass
+      }
+    }
 
     let zone = 'short', margin = -9, sVal = crossed ? cross.s : null;
     if (crossed) {
@@ -936,14 +1001,9 @@ const BIO_MODEL = ((D) => {
       else if (lipHit && roofHit) zone = cBot <= cTop ? 'lowRim' : 'highRim';
       else zone = cBot <= cTop ? 'short' : 'long';                         // clean pass under the lip or over the roof
     }
-    // Physical outcome names. State 0: the flat edge A is the bottom lip, the ridge is the gable roof on top.
-    // State 1: the open CELL B is turned 180 deg, so the flat edge A is the TOP of the opening and the ridge the
-    // BOTTOM. The A-side and ridge-side results then swap: passing beyond A is "long" (over the CELL), passing
-    // beyond the ridge is "short" (under it), clipping A is a high-rim hit, clipping the ridge a low-rim hit.
-    if (c.state === 1) {
-      if (zone === 'short') zone = 'long'; else if (zone === 'long') zone = 'short';
-      else if (zone === 'lowRim') zone = 'highRim'; else if (zone === 'highRim') zone = 'lowRim';
-    }
+    // Physical outcome names. In both stable states the flat edge A is the bottom lip and the ridge the gable roof
+    // on top of the opening (the tip rocks the HIVE: the other CELL comes up the other way up on the far side),
+    // so the names are the same.
     // gap = signed 3D clearance to the nearest rim (lip edge or roof); negative = overlap. Only meaningful for
     // shots that reach the opening plane (crossed).
     const gap = crossed ? Math.min(gLip, gRoof) : null;
@@ -985,9 +1045,9 @@ const BIO_MODEL = ((D) => {
   // ---------------- RPM solver ----------------
   // Every RPM interval (0..rpmMax) that puts the POLLEN cleanly through the open CELL.
   // Coarse scan every `step` rpm with a bisected edge at each sign change.  A narrow window (a few rpm wide:
-  // the second window at 31 in, the last windows at 34.5 .. 34.7 in) can hide between two coarse samples, so
-  // each coarse local maximum that still misses is refined with a golden-section search of the margin; if the
-  // peak is >= 0 the two edges of that window are bisected out.
+  // the last windows near 31 in) can hide between two coarse samples, so each coarse local maximum that still
+  // misses is refined with a golden-section search of the margin; if the peak is >= 0 the two edges of that
+  // window are bisected out.
   function solveWindow(p, state, opts = {}) {
     const rpmMax = opts.rpmMax ?? 6000;
     const step = opts.step ?? 20;
@@ -1138,7 +1198,7 @@ const BIO_MODEL = ((D) => {
   function hivePoints(hive) { return hive.tips * MANUAL.pointsTip + hive.contents.length * MANUAL.pointsCell; }
 
   return {
-    hiveGeometry, opening, hiveCells, upCell, bodyToWorld, worldToBody, robotLimits,
+    hiveGeometry, hivePhi, opening, hiveCells, upCell, farSideNeedDeg, farSideDropDeg: FAR_DROP_DEG, bodyToWorld, worldToBody, robotLimits,
     launchInfo, rpmForExitSpeed, makeCtx, simulateShot, evalShot, solveWindow, launcherRun,
     driveKin, midtakePath, pathAt, midtakeKin, tipThreshold, ROOF_SIN,
     newHive, scorePollen, hivePoints,
@@ -1186,7 +1246,7 @@ const BIO_MODEL = ((D) => {
 
   // ============================ simulation state ============================
   const sim = {
-    hive: M.newHive(), phi: 0, tip: null, flash: null,
+    hive: M.newHive(), phi: 0, tip: null, flash: null, spill: [],
     balls: [], feed: false, feedLeft: 0, preload: MANUAL.preload, nextFeed: 0, lastLaunch: -9, t: 0,
   };
   const rb = () => p.ballDia / 2;
@@ -1313,7 +1373,7 @@ const BIO_MODEL = ((D) => {
     for (const r of tableRows) {
       h += r.mid != null
         ? `<tr data-d="${r.d}"><td>${r.d} in</td><td><b>${fmt0(r.mid)}</b> rpm</td><td>${fmt0(r.lo)}–${fmt0(r.hi)}</td></tr>`
-        : `<tr data-d="${r.d}" class="none"><td>${r.d} in</td><td>—</td><td>no RPM reaches</td></tr>`;
+        : `<tr data-d="${r.d}" class="none"><td>${r.d} in</td><td>—</td><td>${st === 1 ? 'far-side mouth faces away' : 'no RPM reaches'}</td></tr>`;
     }
     host.innerHTML = h + '</tbody></table>';
     markTable();
@@ -1332,7 +1392,7 @@ const BIO_MODEL = ((D) => {
     const g = M.hiveGeometry();
     const S = (g.roofSin).toFixed(3);
     const fw = SH.flywheelPos, R = MANUAL.pollenDia / 2, xEdge = 11.67 / 25.4, MT = CAD.midtake;
-    const need = needDeg(), np = needPt();
+    const need = needDeg(), np = needPt(), op1 = M.opening(1, R);
     $('launchDoc').innerHTML = `
       <h4>Release point and launch angle: Launch Ramp exit face (ORIGINAL CAD, hood at ${SH.hoodCadDeg.toFixed(1)}°)</h4>
       <table>
@@ -1367,7 +1427,9 @@ const BIO_MODEL = ((D) => {
       <table>
         <tr><td>Pivot to mouth face = gap/2 + depth = 9.42 + 12.04</td><td>${g.rOuter.toFixed(2)} in</td></tr>
         <tr><td>Mouth face lean from vertical = asin((53.5 − 43.95) ÷ 21.46)</td><td>${g.alphaDeg.toFixed(2)}°</td></tr>
-        <tr><td>Flat-edge corner (the same point in both stable states)</td><td>y ${g.flat[0].toFixed(2)}, z ${g.flat[1].toFixed(2)} in</td></tr>
+        <tr><td>Flat-edge corner → ridge corner, state 0 (audience-side CELL A up)</td><td>y ${g.flat[0].toFixed(2)}, z ${g.flat[1].toFixed(2)} → y ${g.peak[0].toFixed(2)}, z ${g.peak[1].toFixed(2)} in</td></tr>
+        <tr><td>Flat-edge corner → ridge corner, state 1 (far-side CELL B up, after a TIP)</td><td>y ${op1.A[0].toFixed(2)}, z ${op1.A[1].toFixed(2)} → y ${op1.B[0].toFixed(2)}, z ${op1.B[1].toFixed(2)} in</td></tr>
+        <tr><td>TIP: the HIVE rocks over the pivot (2 × ${g.alphaDeg.toFixed(2)}°) so the other CELL comes up at the other end of the beam, facing the far side (Fig 9-10: 30° rest tilt, 60° between the states, field CAD)</td><td>${(g.phiTip * R2D).toFixed(2)}°</td></tr>
         <tr><td>Ridge corner with CELL A up (manual top 65.6 in, 0.4 in inside nominal)</td><td>y ${g.peak[0].toFixed(2)}, z ${g.peak[1].toFixed(2)} in</td></tr>
         <tr><td>Usable POLLEN-centre height through the mouth at x = 0</td><td>${(MANUAL.pollenDia / 2).toFixed(2)} to ${g.hMax.toFixed(2)} in</td></tr>
         <tr><td>Gable roof slope (front view, half width 10 in, rise 6.39 in)</td><td>sin = ${S}</td></tr>
@@ -1397,9 +1459,9 @@ const BIO_MODEL = ((D) => {
       <h4>Flight model</h4>
       <p><b>Launch.</b> Drum rim speed = 2π/60 · rpm · drum radius. POLLEN exit speed = grip × rim speed. Spin: the drum turns faster than the ball and drives it on the side toward the shaft, so the ball leaves with topspin, ω = (1 ÷ grip − 1) × exit speed ÷ ball radius = 0.67 × exit speed ÷ R (spin ratio −0.67).</p>
       <p><b>Flight.</b> RK4 integration (1 ms for the animation, 3 ms inside the solver) with gravity, quadratic drag ½ρ·Cd·A·v² and Magnus force ½ρ·Cl·A·v²; Cl = min(ClMax, max(−ClMax, ClK · r · ω ÷ v)) (negative Cl = topspin: the force pushes down).</p>
-      <p><b>Scoring.</b> The whole POLLEN must fit through the pentagon mouth without touching it. While the mouth face cuts the ball, the ball's cross-section circle must stay inside the opening (flat lip at h = 0, gable roof at h = 14 with slope sin = ${S}). Clearance is the smallest remaining distance to the lip edge or the gable roof during that test (3-D distance). A clean pass scores: the ball then bounces inside the CELL and drops into the pocket. A rim hit clanks off the edge of the mouth (bottom edge or top edge) and bounces away. Short shots pass under the CELL or clip its underside; a ball that gets in and clips the roof or floor of the CELL from inside is turned back out. Long shots sail over the CELL. Misses also rebound off the CELLS and the pivot hub. Low shots land in front of the HIVE and high shots land behind it, up to the audience wall or the far edge of the view.</p>
+      <p><b>Scoring.</b> The whole POLLEN must fit through the pentagon mouth without touching it. While the mouth face cuts the ball, the ball's cross-section circle must stay inside the opening (flat lip at h = 0, gable roof at h = 14 with slope sin = ${S}). Clearance is the smallest remaining distance to the lip edge or the gable roof during that test (3-D distance). A clean pass scores: the ball then bounces inside the CELL and drops into the pocket. A rim hit clanks off the edge of the mouth (bottom edge or top edge) and bounces away. Short shots pass under the CELL or clip its underside; a ball that gets in and clips the roof or floor of the CELL from inside is turned back out. Long shots sail over the CELL. Misses also rebound off the CELLS and the pivot hub. Low shots land in front of the HIVE and high shots land behind it, up to the audience wall or the far edge of the view. A ball that comes down over the ridge of a mouth that faces away (state 1) is judged on the same cut circle for the whole cut, with the true distance to the lip and ridge edges, and its centre must cross the mouth face between A and B.</p>
       <p><b>Distance.</b> The robot stays square in front of the HIVE: the launch point is level with the CELL centre (the mouth is 20 in wide), so sideways aim error is not simulated. The robot can move from ${LIMITS.min.toFixed(1)} in (back of the robot at the wall) to ${LIMITS.max.toFixed(1)} in (front of the robot at the HIVE frame base).</p>
-      <p><b>Inside the CELL.</b> The ball is treated in the side-view plane (x = 0). The HIVE tips at 8 POLLEN in the open CELL: this is a simulator setting, the manual gives no number. A TIP scores 20 points and empties the CELL. The two CELLS sit on opposite sides of the pivot, so a TIP rotates the HIVE 180° (animated): the full CELL turns down and the empty CELL comes up.</p>
+      <p><b>Inside the CELL.</b> The ball is treated in the side-view plane (x = 0). The HIVE tips at 8 POLLEN in the open CELL: this is a simulator setting, the manual gives no number. A TIP scores 20 points and empties the CELL. A TIP is a slow rock of ${(g.phiTip * R2D).toFixed(1)}° about the pivot (animated over 2 s; the real HIVE is slow, the manual gives no time): the full CELL goes down on its side and its POLLEN spills out to the floor, and the other CELL comes up at the other end of the pivot with its mouth facing the far side. So after a TIP the open CELL is on the far side and its mouth faces away from the audience: a POLLEN from the audience side comes down along the face (${M.farSideDropDeg[0]}–${M.farSideDropDeg[1]}° below horizontal at the mouth) and clips the ridge edge, while a clean drop needs ${M.farSideNeedDeg().toFixed(1)}° or more. The solver therefore finds no RPM window in state 1: TIP the HIVE back (Reset HIVE) or shoot from the far side.</p>
       <h4>Estimates (fixed for this app)</h4>
       <p>POLLEN mass 0.025 kg (AndyMark: about 25 g), Cd 0.50, ClK 1.0, ClMax 0.33, grip 0.60, spin ratio −0.67 (topspin) and midtake slip 0.75 are estimates, not manual or CAD values (the mass is the AndyMark value; the first version used 0.070 kg). Measure your robot and shoot on a real field to tune them.</p>
       <div class="rst"><span>Put the starting values back: robot at ${DEFAULTS.robotY} in from the wall, flywheel at the solved RPM (or ${fmt0(DEFAULTS.shooter)} rpm if no RPM scores), HIVE and score reset.</span><button class="gh" id="resetAll">Reset all</button></div>`;
@@ -1407,7 +1469,7 @@ const BIO_MODEL = ((D) => {
   }
   // Clear the HIVE run (hive, cells, tip, animation, POLLEN, feed). load = true also refills the 4 manual POLLEN.
   function resetSim(load) {
-    sim.hive = M.newHive(); sim.phi = 0; sim.tip = null; sim.flash = null; sim.balls = []; sim.feed = false; sim.feedLeft = 0; sim.nextFeed = 0; sim.lastLaunch = -9;
+    sim.hive = M.newHive(); sim.phi = 0; sim.tip = null; sim.flash = null; sim.spill = []; sim.balls = []; sim.feed = false; sim.feedLeft = 0; sim.nextFeed = 0; sim.lastLaunch = -9;
     if (load) sim.preload = MANUAL.preload;
     $('feed').checked = false;
   }
@@ -1451,10 +1513,15 @@ const BIO_MODEL = ((D) => {
       $('solvExit').innerHTML = `POLLEN exit speed <b>${sw.exit.min.toFixed(0)}–${sw.exit.max.toFixed(0)} in/s</b> (sweet spot ${sw.exit.mid.toFixed(0)} in/s) · best clearance <b>${sw.sweet.margin.toFixed(1)} in</b> inside the mouth.`;
     } else {
       $('solvRpm').textContent = '—';
-      $('solvRange').innerHTML = 'No flywheel RPM from 0 to 6,000 scores from this distance.';
-      $('solvExit').innerHTML = cache.any
-        ? `POLLEN exit speed at 6,000 rpm is <b>${sw.maxExit.toFixed(0)} in/s</b>. From here the launch angle (${p.launchAngle.toFixed(1)}°, Launch Ramp) cannot reach the mouth: move the robot closer to the wall.`
-        : `The Launch Ramp releases the POLLEN at <b>${p.launchAngle.toFixed(1)}°</b> from F ${p.launchForward.toFixed(2)} in, z ${p.launchHeight.toFixed(1)} in (robot centre). The easiest passable point of the CELL mouth (just inside the lip edge) needs at least <b>${needDeg().toFixed(1)}°</b> from the closest allowed robot position (${LIMITS.min.toFixed(1)} in). No RPM from any distance reaches the CELL with this launch angle.`;
+      if (sim.hive.state === 1) {
+        $('solvRange').innerHTML = 'No flywheel RPM from 0 to 6,000 scores: the open far-side CELL (B) faces the far side of the field.';
+        $('solvExit').innerHTML = `From the audience side the POLLEN reaches the far-side mouth falling at <b>${M.farSideDropDeg[0]}–${M.farSideDropDeg[1]}°</b> below horizontal, and the far-side opening leans ${M.hiveGeometry().alphaDeg.toFixed(0)}° away from it: a clean drop needs <b>${M.farSideNeedDeg().toFixed(1)}°</b> or more. Every shot clips the ridge edge or falls short. TIP the HIVE back (Reset HIVE) or shoot from the far side.`;
+      } else {
+        $('solvRange').innerHTML = 'No flywheel RPM from 0 to 6,000 scores from this distance.';
+        $('solvExit').innerHTML = cache.any
+          ? `POLLEN exit speed at 6,000 rpm is <b>${sw.maxExit.toFixed(0)} in/s</b>. From here the launch angle (${p.launchAngle.toFixed(1)}°, Launch Ramp) cannot reach the mouth: move the robot closer to the wall.`
+          : `The Launch Ramp releases the POLLEN at <b>${p.launchAngle.toFixed(1)}°</b> from F ${p.launchForward.toFixed(2)} in, z ${p.launchHeight.toFixed(1)} in (robot centre). The easiest passable point of the CELL mouth (just inside the lip edge) needs at least <b>${needDeg().toFixed(1)}°</b> from the closest allowed robot position (${LIMITS.min.toFixed(1)} in). No RPM from any distance reaches the CELL with this launch angle.`;
+      }
     }
     $('chartR').textContent = sw.windows.length ? 'green = scores' : 'no RPM scores: all below 0';
     $('useRpm').disabled = !sw.sweet;
@@ -1463,7 +1530,9 @@ const BIO_MODEL = ((D) => {
     if (shot.zone === 'score') {
       msg = `Current ${fmt0(p.shooter)} rpm scores · ${shot.margin.toFixed(1)} in clearance in the mouth.`; cls = 'good';
     } else if (!sw.sweet) {
-      msg = cache.any
+      if (sim.hive.state === 1) {
+        msg = `Current ${fmt0(p.shooter)} rpm: ${missText(shot)}. The open far-side CELL (B) faces away from the audience: no RPM scores from this side. Press Reset HIVE to bring CELL A up again, or shoot from the far side.`;
+      } else msg = cache.any
         ? `Current ${fmt0(p.shooter)} rpm: ${missText(shot)}. No RPM in range scores from here: move the robot closer to the wall.`
         : `Current ${fmt0(p.shooter)} rpm: ${missText(shot)}. The Launch Ramp sends the POLLEN out at ${p.launchAngle.toFixed(1)}° up, the CELL needs ${needDeg().toFixed(1)}° or more from the closest allowed robot position: no RPM scores from any distance at this launch angle.`;
       cls = 'bad';
@@ -1483,10 +1552,10 @@ const BIO_MODEL = ((D) => {
     $('stV').textContent = (li.v0 / INCH_M).toFixed(0) + ' in/s';
     $('stA').textContent = shot.apex != null ? shot.apex.toFixed(1) + ' in' : '—';
     // where the ball centre crosses the mouth face: s along the opening from the lip edge (0 .. 14 in = the mouth)
-    const cs = shot.cross ? shot.cross.s : null, st0 = sim.hive.state === 0;
+    const cs = shot.cross ? shot.cross.s : null;
     $('stE').textContent = cs == null ? '—'
-      : cs < 0 ? (-cs).toFixed(1) + (st0 ? ' in below lip' : ' in above top')
-      : cs > MANUAL.openH ? (cs - MANUAL.openH).toFixed(1) + (st0 ? ' in above ridge' : ' in below ridge')
+      : cs < 0 ? (-cs).toFixed(1) + ' in below lip'
+      : cs > MANUAL.openH ? (cs - MANUAL.openH).toFixed(1) + ' in above ridge'
       : cs.toFixed(1) + ' in up the face';
     // clearance: free distance to lip / gable roof for a score; gap to the rim edge for a rim hit only
     const cl = $('stC'), cg = shot.zone === 'score' ? shot.margin : (shot.zone === 'lowRim' || shot.zone === 'highRim') ? shot.gap : null;
@@ -2186,6 +2255,7 @@ const BIO_MODEL = ((D) => {
 
   function drawHive(g) {
     const gg = M.hiveGeometry(), Hh = MANUAL.openH, phi = sim.phi, rO = gg.rOuter, rI = gg.rInner;
+    const rbU = Math.max(3, rb() * U * 0.94);
     const P = (s, t) => { const w = M.bodyToWorld(s, t, phi); return [X(w[0]), Z(w[1])]; };
     const pv = [X(MANUAL.pivotY), Z(MANUAL.pivotZ)];
     for (const by of [MANUAL.frameBaseY0, MANUAL.frameBaseY1]) {
@@ -2201,8 +2271,8 @@ const BIO_MODEL = ((D) => {
     };
     quad([P(-rO, 0), P(rO, 0), P(rO, Hh), P(-rO, Hh)], 'rgba(148,163,184,.07)', 'rgba(203,213,225,.55)', 1.4);
     quad([P(-rI, 0), P(rI, 0), P(rI, Hh), P(-rI, Hh)], 'rgba(255,255,255,.045)', 'rgba(148,163,184,.3)', 1);
-    // Up-facing CELL at the current rotation (M.upCell): in a tip the highlight stays on the filled CELL while it turns
-    // down, then moves to the CELL that comes up when the mouth face passes horizontal. No jump at the start of the tip.
+    // Up-facing CELL at the current rotation (M.upCell): in a tip the highlight stays on the filled CELL while it goes
+    // down, and moves to the other CELL when its mouth normal passes horizontal (halfway through the rock).
     const upSign = M.upCell(phi), downSign = -upSign;
     quad([P(downSign * rI, 0), P(downSign * rO, 0), P(downSign * rO, Hh), P(downSign * rI, Hh)], 'rgba(100,116,139,.14)', 'rgba(148,163,184,.42)', 1, [4, 4]);
     {
@@ -2230,14 +2300,14 @@ const BIO_MODEL = ((D) => {
       lineSeg(g, a[0], a[1], m1[0], m1[1], 'rgba(251,113,133,.9)', 3.4);
       lineSeg(g, m1[0], m1[1], m2[0], m2[1], '#86efac', 3.6);
       lineSeg(g, m2[0], m2[1], b[0], b[1], 'rgba(251,113,133,.9)', 3.4);
-      const rbU = rb() * U;
       sim.hive.contents.forEach((c, i) => {
         const q = SCAT[i % SCAT.length];
         const sg2 = c.sgn || (sim.hive.state === 0 ? 1 : -1);
-        const w = M.bodyToWorld(sg2 * (Math.abs(c.s) + q[0]), c.t + q[1], sim.hive.state * Math.PI);
-        pollen(g, X(w[0]), Z(w[1]), Math.max(3, rbU * 0.94));
+        const w = M.bodyToWorld(sg2 * (Math.abs(c.s) + q[0]), c.t + q[1], M.hivePhi(sim.hive.state));
+        pollen(g, X(w[0]), Z(w[1]), rbU);
       });
     }
+    drawSpill(g);
     circ(g, pv[0], pv[1], Math.max(3, 1.0 * U), '#0a0e16', 'rgba(203,213,225,.8)', 1.6);
     circ(g, pv[0], pv[1], 1.6, 'rgba(203,213,225,.8)');
   }
@@ -2357,15 +2427,55 @@ const BIO_MODEL = ((D) => {
   }
 
   // ============================ simulation ============================
-  function startTip() {
-    sim.tip = { from: sim.phi, t: 0, dur: 0.95 };
+  // Tip animation: the HIVE rocks from one stable state to the other (M.hivePhi, 2*alpha). The filled CELL goes
+  // down on its side: its POLLEN rolls to the mouth and falls out to the TILES. sim.tip.balls = the POLLEN that were
+  // in the filled CELL: each one rolls out (body fraction e0 .. e1) and then falls freely; a POLLEN that has landed
+  // stays on the floor (sim.spill) until Reset HIVE.
+  const TIP_SEC = 2.0, TIP_G = 386.09;
+  function drawSpill(g) {
+    const rbU = Math.max(3, rb() * U * 0.94);
+    for (const b of sim.spill) pollen(g, X(b.y), Z(b.z), rbU);
+    const T = sim.tip; if (!T) return;
+    const f = Math.min(1, T.t / T.dur), e = f < 0.5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2;
+    for (const b of T.balls) {
+      let w;
+      if (e <= b.e0) w = M.bodyToWorld(b.s0, b.t, sim.phi);
+      else if (e < b.e1) w = M.bodyToWorld(b.s0 + (b.s1 - b.s0) * (e - b.e0) / (b.e1 - b.e0), b.t, sim.phi);
+      else {
+        const tau = (e - b.e1) * T.dur;
+        let y = b.y0 + b.vy * tau, z = b.z0 + b.vz * tau - 0.5 * TIP_G * tau * tau;
+        if (z <= b.zL) { y = b.yL; z = b.zL; }
+        w = [y, z];
+      }
+      pollen(g, X(w[0]), Z(w[1]), rbU);
+    }
+  }
+  function startTip(balls) {
+    const gg = M.hiveGeometry(), Hh = MANUAL.openH, rO = gg.rOuter, rb0 = rb();
+    const from = sim.phi, to = M.hivePhi(sim.hive.state), sgn = sim.hive.state === 1 ? 1 : -1;   // sgn: the CELL that was up, now going down
+    const nb = (balls || []).length;
+    const list = (balls || []).map((c, i) => {
+      const q = SCAT[i % SCAT.length], t = Math.max(1.05 * rb0, Math.min(Hh - 1.05 * rb0, c.t + q[1]));
+      const s0 = sgn * (Math.abs(c.s) + q[0]), s1 = sgn * (rO - rb0);
+      const e0 = 0.42 + 0.03 * i, e1 = 0.5 + 0.03 * i;                      // body fraction: roll-out starts .. leaves the mouth
+      const ph = from + e1 * (to - from), cp = Math.cos(ph), sp = Math.sin(ph);
+      const nx = gg.u0[0] * cp - gg.u0[1] * sp, nz = gg.u0[0] * sp + gg.u0[1] * cp;   // mouth normal at rotation ph
+      const w = M.bodyToWorld(s1, t, ph), vz = sgn * nz * 22;
+      const tau = (vz + Math.sqrt(vz * vz + 2 * TIP_G * Math.max(0, w[1] - rb0))) / TIP_G;
+      // the POLLEN leave the mouth outward and land on the TILES in a small pile: the landing points are spread
+      // along the floor, and the horizontal exit speed follows from the landing point (no sideways jump at landing)
+      const yL = w[0] + sgn * nx * 22 * tau + (i - (nb - 1) / 2) * 2.2, vy = (yL - w[0]) / tau;
+      return { s0, s1, t, e0, e1, y0: w[0], z0: w[1], vy, vz, zL: rb0, yL };
+    });
+    sim.tip = { from, to, t: 0, dur: TIP_SEC, balls: list };
     cache.pk = '';
-    recompute(); syncOutputs(); drawChart();
+    recompute(); syncOutputs(); drawChart(); refreshTable();
   }
   function addToCell(shot) {
     const cr = shot.cellRest; if (!cr) return;
+    const was = sim.hive.contents.slice();
     const tipped = M.scorePollen(sim.hive, p, cr);
-    if (tipped) { sim.flash = { t: sim.t, text: 'HIVE TIP  +' + MANUAL.pointsTip }; startTip(); }
+    if (tipped) { sim.flash = { t: sim.t, text: 'HIVE TIP  +' + MANUAL.pointsTip }; startTip(was.concat([cr])); }   // all POLLEN in the CELL, the tipping one too
     syncScore();
   }
   function launchBall(t0, shot) {
@@ -2377,9 +2487,14 @@ const BIO_MODEL = ((D) => {
     if (sim.tip) {
       sim.tip.t += dt;
       const f = Math.min(1, sim.tip.t / sim.tip.dur), e = f < 0.5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2;
-      sim.phi = sim.tip.from + e * Math.PI;
-      if (f >= 1) { sim.phi = (sim.tip.from + Math.PI) % (2 * Math.PI); sim.tip = null; recompute(); syncOutputs(); drawChart(); refreshTable(); }
-    } else sim.phi = sim.hive.state * Math.PI;
+      sim.phi = sim.tip.from + e * (sim.tip.to - sim.tip.from);
+      if (f >= 1) {
+        sim.phi = sim.tip.to;
+        for (const b of sim.tip.balls) sim.spill.push({ y: b.yL, z: b.zL });
+        if (sim.spill.length > 24) sim.spill.splice(0, sim.spill.length - 24);
+        sim.tip = null; recompute(); syncOutputs(); drawChart(); refreshTable();
+      }
+    } else sim.phi = M.hivePhi(sim.hive.state);
     const mk = M.midtakeKin(p), tipping = !!sim.tip;
     // Midtake feed: one batch of MANUAL.preload (4) POLLEN per switch-on, then it stops (and the switch clears
     // itself when the last POLLEN of the batch has left the midtake path).

@@ -26,7 +26,7 @@ so **the hood angle does not change the launch**: 43.3° or 56.3°, the POLLEN l
 
 ## What the original CAD scores (calculated with the app model, not tested on a robot)
 
-State 0 only (CELL A, audience side, up — CELL facing up). POLLEN 25 g (AndyMark: about 25 g),
+State 0 only (CELL A, audience side, up - CELL facing up). POLLEN 25 g (AndyMark: about 25 g),
 grip 0.60, spin ratio −0.67 (topspin), Cd 0.50, 72 mm drum, Launch Ramp 75.0°.
 
 | Robot centre from wall | RPM window | Best RPM | Clearance in the mouth |
@@ -43,19 +43,29 @@ grip 0.60, spin ratio −0.67 (topspin), Cd 0.50, 72 mm drum, Launch Ramp 75.0°
 | 26 in | 2,206 – 2,449 | 2,328 | 4.89 in |
 | 28 in | 2,259 – 2,467 | 2,363 | 4.26 in |
 | 30 in | 2,394 – 2,507 | 2,450 | 2.40 in |
-| 32 in | 2,456 – 2,671 | 2,564 | 5.33 in |
-| 34 in | 2,883 – 2,929 | 2,906 | 2.35 in |
+| 31 in | 2,528 – 2,539 | 2,533 | 0.24 in |
 
-- Scores from **7.4 to 34.8 in** (robot positions in a 0.05 in grid, from the back limit 7.39 in; the last
-  window is at 34.77 in, 0.6 rpm wide). Clearance to the CELL edge 4.9 – 5.4 in up to 26 in. From 27 in the
-  POLLEN arcs high (apex 60 – 84 in) and drops into the CELL mouth from above: 5.0 – 5.4 in clear again at
-  31.5 – 32.8 in; 1.5 in at 34.3 in, 0.9 in at 34.5 in, 0.6 in at 34.6 in, 0.4 in at 34.7 in.
+- Scores from **7.4 to 31.1 in** (robot positions in a 0.05 in grid, from the back limit 7.39 in; the last
+  window is at 31.08 in, 0.7 rpm wide, at 2,541 – 2,542 rpm). Clearance to the CELL edge 4.9 – 5.4 in up to
+  26 in; 2.4 in at 30 in; 0.24 in at 31 in. From 27 in the POLLEN arcs high (apex 60 – 84 in) and drops into
+  the CELL mouth from above.
+- From 31.1 in no RPM scores. There the rising POLLEN passes along the mouth face and its sphere clips the
+  lip corner on the way up (an earlier version of the app judged only the crossing point and reported scores
+  up to 34.8 in; these long lobs are rim hits, not scores).
 - One speed covers the near range: **2,430 rpm** scores at every distance from 7.4 to 30.3 in (common window
   2,427.6 – 2,444.9 rpm; 7.4 – 26 in: 2,423.5 – 2,444.9 rpm; 8 – 26 in: 2,413 – 2,444 rpm). In
-  30.35 – 30.85 in it misses: there the window splits in two (rows 30.54 – 31.04 in; at 30.75 in: 2,336 –
-  2,392 rpm, best 2,364, or 2,488 – 2,530 rpm, best 2,509; at 31 in the second window is 2,528 – 2,539 rpm).
-  2,440 rpm scores again from 30.95 to 31.85 in.
-- No RPM from 0 to 6,000 makes a usable window (wider than 0.5 rpm) beyond 34.8 in.
+  30.35 – 30.85 in 2,430 rpm misses: the single window moves up (30.5 in: 2,453 – 2,522 rpm; 30.6 in:
+  2,466 – 2,525 rpm; 30.75 in: 2,488 – 2,530 rpm, best 2,509, 0.9 in clear; 31 in: 2,528 – 2,539 rpm, best
+  2,533, 0.24 in clear) and the scoring range ends at 31.08 in.
+- No RPM from 0 to 6,000 scores beyond 31.1 in.
+- State 1 (after a TIP: far-side CELL B up, its mouth facing the far side, opening (91.22, 53.5) to
+  (84.99, 66.04) in): no RPM scores from the audience side at any robot distance. The POLLEN falls along the
+  mouth face at 64 – 69° below horizontal and clips the ridge edge; a clean drop over the ridge needs a
+  descent of 70.8° or more (solver limit, `farSideNeedDeg()`). A what-if release steep enough does score the
+  far side (85° from 10 in: 4,143 – 4,188 rpm, entry 83°, 2.6 in clear, rest in CELL B): the limit is the
+  descent at the mouth, not the mouth itself. The TIP is a rock of 2 × 26.42° = 52.85° about the pivot
+  (manual Fig 9-10: 30° rest tilt, field CAD tipDeg 60), not a 180° turn: the other CELL comes up at the
+  far end of the pivot.
 
 ## What stays from the old paper, and what is withdrawn
 
@@ -64,9 +74,12 @@ grip 0.60, spin ratio −0.67 (topspin), Cd 0.50, 72 mm drum, Launch Ramp 75.0°
 - Withdrawn: the +13° hood fix as a requirement, the set of rpm tables at 56.3°, the "reprint the two ball
   guides" step, and the 70 g ball mass. The old paper used a 70 g estimate; the ball is about 25 g.
   The 56.3° rail launch at 12 in needs 3,919 – 4,664 rpm with 25 g (best 4,292), not 3,582 – 4,120 rpm.
-- Withdrawn: the claim that robots at 27 in and farther cannot score. With the Launch Ramp they score up to
-  34.8 in (the ball drops into the mouth from above).
-- Withdrawn: all "state 1" (tipped HIVE) numbers. A tipped HIVE aims at the CELL that faces down.
+- Withdrawn: the claim that robots at 27 in and farther cannot score. With the Launch Ramp the ball drops
+  into the CELL mouth from above up to 31 in (see above; the earlier note said 27 – 34.8 in, but the long
+  lobs from 31.1 in clip the lip corner on the way up).
+- Withdrawn: all earlier "state 1" (tipped HIVE) numbers. The TIP is not a 180° turn: the HIVE rocks
+  52.85° about the pivot and the other CELL comes up at the far end, facing the far side. From the audience
+  side no shot scores into that far-side mouth (see above), so there is no state 1 RPM table.
 - Hood turn (optional): the hood still turns on the rack gear; it changes the drawing only, the launch stays at
   75.0°. The Hood Lock sits in a rack tooth gap at 43.3° with 0.45 mm (0.018 in) clearance. The rack teeth
   are 6° apart toward larger hood angles (clear again at +6°, +12°, +18° and +24°); between the gaps the lock

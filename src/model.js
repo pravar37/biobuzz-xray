@@ -6,6 +6,13 @@
 //   audience), t0 = along the opening face from the flat edge to the ridge. CELL A sits at s > 0 (audience side),
 //   CELL B at s < 0. The mouth is the pentagon face at s = +/-rOuter (20 wide x 14 tall, shoulder 7.61, ridge at 14).
 //   Each CELL's pocket is a pentagon prism of depth 12.04 in.
+//   Stable states: the beam of two CELLS rests at +alpha (state 0, audience-side CELL A up) or -alpha (state 1,
+//   far-side CELL B up) from horizontal, so a TIP is a 2*alpha rock over the pivot (0.92 rad, 52.85 deg). Manual
+//   Fig 9-10 gives a 30 deg rest tilt (60 deg between the states, field CAD tipDeg 60); the model takes alpha from
+//   the manual heights 53.5 / 65.6 in.  In state 1 the up CELL B mouth is the state-0 CELL A mouth mirrored across
+//   the vertical line through the pivot (y = 72): same heights, 31.1 in to the far side; the mouths do not share a place.
+//   A TIP lowers the full CELL on its own side and brings the other CELL up at the other end of the pivot, with its
+//   mouth facing the far side (+y): the two stable states do NOT share an opening place.
 const BIO_MODEL = ((D) => {
   const { INCH_M, D2R, R2D, MANUAL, CAD } = D;
 
@@ -25,20 +32,43 @@ const BIO_MODEL = ((D) => {
     const peak = [flat[0] + MANUAL.openH * t0[0], flat[1] + MANUAL.openH * t0[1]];
     const hMax = MANUAL.openH - (MANUAL.pollenDia / 2) / ROOF_SIN;   // ball-centre ceiling under the gable (at x = 0)
     _g = {
-      rOuter, rInner, sinA, cosA, alphaRad: alpha, alphaDeg: alpha * R2D, u0, t0, flat, peak, roofSin: ROOF_SIN, hMax,
+      rOuter, rInner, sinA, cosA,       alphaRad: alpha, alphaDeg: alpha * R2D, phiTip: 2 * alpha, u0, t0, flat, peak, roofSin: ROOF_SIN, hMax,
       gap: MANUAL.gap, cellDepth: MANUAL.cellDepth, span: MANUAL.hiveSpan, openW: MANUAL.openW, openH: MANUAL.openH,
     };
     return _g;
   }
 
+  // Body rotation of the HIVE in stable state 0 (audience-side CELL A up) and state 1 (far-side CELL B up): the
+  // tip is a rock of 2*alpha about the pivot.  State 1 is the state-0 body rotated by 2*alpha: the up CELL B mouth
+  // is the state-0 CELL A mouth mirrored across the vertical line through the pivot (same heights, far side).
+  function hivePhi(state) { return state === 0 ? 0 : hiveGeometry().phiTip; }
   // Scoring mouth in side view for stable state 0 (audience-side CELL A up) or 1 (far-side CELL B up).
-  // A = flat-edge corner (same point in both stable states), B = ridge corner, t runs from A to B.
+  // A = flat-edge corner (BOTTOM of the mouth), B = ridge corner (TOP of the mouth), t runs from A to B,
+  // n = outward normal of the mouth face. State 1: the same mouth at the far side, facing up and toward +y.
   function opening(state, R) {
     const g = hiveGeometry();
-    const t = state === 0 ? g.t0 : [-g.t0[0], -g.t0[1]];
-    const A = g.flat;
+    const t = state === 0 ? g.t0 : [-g.t0[0], g.t0[1]];
+    const n = state === 0 ? g.u0 : [-g.u0[0], g.u0[1]];
+    const A = state === 0 ? g.flat : [2 * MANUAL.pivotY - g.flat[0], g.flat[1]];
     const B = [A[0] + MANUAL.openH * t[0], A[1] + MANUAL.openH * t[1]];
-    return { state, A, B, n: g.u0, t, sMin: R, sMax: MANUAL.openH - R / g.roofSin, depth: MANUAL.cellDepth, R };
+    return { state, A, B, n, t, sMin: R, sMax: MANUAL.openH - R / g.roofSin, depth: MANUAL.cellDepth, R };
+  }
+
+  // State 1 (far-side CELL B up): the mouth faces up and away from the audience.  A POLLEN that comes from the
+  // audience side reaches the mouth face from above and falls along it (its centre never gets more than one radius
+  // in front of the face), so it passes cleanly only if its descent at the mouth plane is steep enough.  With
+  // beta = theta + alpha - 90 deg (theta = descent below horizontal at the mouth plane) the cut circle fits the
+  // opening for one centre height h0 iff  2R/sqrt(1+sin^2 beta) <= h0 <= openH - R*sqrt(S^2+sin^2 beta)/(S sin beta).
+  // farSideNeedDeg() returns the limit theta* (degrees): a clean drop into the far-side mouth needs theta >= theta*.
+  // FAR_DROP_DEG: the descent the Launch Ramp (75.0 deg) gives at the far-side mouth plane: model scan over robot
+  // positions 7.39 .. 37.5 in and 0 .. 6000 rpm, crossings within 2 in of the far-side mouth: 64.2 .. 69.2 deg.
+  const FAR_DROP_DEG = [64, 69];
+  function farSideNeedDeg() {
+    const R = MANUAL.pollenDia / 2, S = ROOF_SIN, g = hiveGeometry();
+    const f = (b) => 2 * R / Math.sqrt(1 + b * b) + R * Math.sqrt(S * S + b * b) / (b * S) - MANUAL.openH;   // b = sin(beta)
+    let lo = 1e-6, hi = 1;
+    for (let i = 0; i < 80; i++) { const m = 0.5 * (lo + hi); if (f(m) > 0) lo = m; else hi = m; }
+    return 90 - g.alphaDeg + Math.asin(hi) * R2D;
   }
 
   function rot2(x, z, phi) { const c = Math.cos(phi), s = Math.sin(phi); return [x * c - z * s, x * s + z * c]; }
@@ -51,10 +81,11 @@ const BIO_MODEL = ((D) => {
     return [r[0] * g.u0[0] + r[1] * g.u0[1], r[0] * g.t0[0] + r[1] * g.t0[1]];
   }
   // Which CELL faces up at HIVE body rotation phi: +1 = audience-side CELL A (+s), -1 = far-side CELL B (-s).
-  // The open CELL is the one whose mouth normal (CELL A: +u0, CELL B: -u0) points up, so the two switch when
-  // the mouth face passes horizontal (26.3 deg into a 180 deg tip from either stable state). Same as the state at rest.
+  // The open CELL is the one whose mouth normal (CELL A: +u0, CELL B: -u0) points up, so the two switch halfway
+  // through a tip: when the mouth normal passes horizontal (the mouth faces straight ahead, phi = alpha). Same as
+  // the state at rest (0 and phiTip).
   function upCell(phi) { const g = hiveGeometry(); return (g.u0[0] * Math.sin(phi) + g.u0[1] * Math.cos(phi)) > 0 ? 1 : -1; }
-  // Both CELLS at a HIVE body rotation phi (0 = stable state 0, PI = stable state 1).
+  // Both CELLS at a HIVE body rotation phi (0 = stable state 0, phiTip = stable state 1).
   function hiveCells(phi) {
     const g = hiveGeometry(), rO = g.rOuter, rI = g.rInner, H = MANUAL.openH;
     const mk = (id, sign) => {
@@ -123,10 +154,11 @@ const BIO_MODEL = ((D) => {
   // The ball passed cleanly through the mouth (δ <= -R). Continue in raw body coordinates of the up CELL:
   //   CELL A (state 0): s in [rInner + R, rOuter], t in [R, hMax]   (s grows toward the mouth)
   //   CELL B (state 1): s in [-rOuter, -(rInner + R)], t in [R, hMax]
-  // Gravity pulls toward (-s, -t), so POLLEN settle in the pocket at the back-bottom corner.
+  // Body-frame gravity pulls toward the back wall of the up CELL (state 0: -s, state 1: +s) and toward its floor
+  // (t = 0), so POLLEN settle in the pocket at the back-bottom corner.
   function inCellFrom(c, st) {
     const g = hiveGeometry(), R = c.R, Hmax = MANUAL.openH - R / ROOF_SIN;
-    const state = c.state, phi = state === 0 ? 0 : Math.PI;
+    const state = c.state, phi = hivePhi(state);
     const pr = rot2(st.y - MANUAL.pivotY * INCH_M, st.z - MANUAL.pivotZ * INCH_M, -phi);
     const vr = rot2(st.vy, st.vz, -phi);
     let s = (pr[0] * g.u0[0] + pr[1] * g.u0[1]) / INCH_M;     // raw body s (in)
@@ -135,7 +167,9 @@ const BIO_MODEL = ((D) => {
     let vh = (vr[0] * g.t0[0] + vr[1] * g.t0[1]) / INCH_M;
     const lo = state === 0 ? g.rInner + R : -g.rOuter;
     const hi = state === 0 ? g.rOuter : -(g.rInner + R);
-    const gs = -c.g * Math.sin(g.alphaRad) / INCH_M, gh = -c.g * Math.cos(g.alphaRad) / INCH_M; // in/s^2
+    // body-frame gravity: toward the back wall of the up CELL (s = -sign or +sign: state 0 pulls toward -s, state 1
+    // toward +s) and toward the floor (t = 0), same as the world gravity under the body rotation hivePhi(state)
+    const gs = (state === 0 ? -1 : 1) * c.g * Math.sin(g.alphaRad) / INCH_M, gh = -c.g * Math.cos(g.alphaRad) / INCH_M; // in/s^2
     const e = 0.42, mu = 0.86, dt = 0.0005;
     const out = [];
     let ts = 0, n = 0, settled = false;
@@ -173,7 +207,7 @@ const BIO_MODEL = ((D) => {
   // flies on and lands in front, and a high shot sails over the CELL and lands behind the HIVE.
   function missTrace(c, spin, vy0, vz0) {
     const g = hiveGeometry(), R = c.R, Hh = MANUAL.openH, floor = 0.45 * R * INCH_M, dt = 0.001;
-    const rI = g.rInner, rO = g.rOuter, phi = c.state === 0 ? 0 : Math.PI, cp = Math.cos(phi), sp = Math.sin(phi);
+    const rI = g.rInner, rO = g.rOuter, phi = hivePhi(c.state), cp = Math.cos(phi), sp = Math.sin(phi);
     const sig = c.state === 0 ? 1 : -1;                     // q = sig * s, so the up CELL is always q in [rI, rO]
     const ux = g.u0[0], uz = g.u0[1], tx = g.t0[0], tz = g.t0[1], py0 = MANUAL.pivotY, pz0 = MANUAL.pivotZ;
     const hub = 1.2 + R, e = 0.35, kt = 0.8, A = [0, 0];
@@ -326,7 +360,7 @@ const BIO_MODEL = ((D) => {
     const maxT = 5;
     // mouth-window trackers (inches)
     let inWin = false, winDone = false, lipHit = false, roofHit = false;
-    let cTop = Infinity, cBot = Infinity, gLip = Infinity, gRoof = Infinity;
+    let cTop = Infinity, cBot = Infinity, gLip = Infinity, gRoof = Infinity, cTopB = Infinity, cBotB = Infinity;
     let crossed = false, cross = null, crossState = null, inside = null, last = null;
     const sample = (yy, zz, dd) => {
       const dm = dd / INCH_M;
@@ -377,6 +411,23 @@ const BIO_MODEL = ((D) => {
           inside = { y: iy, z: iz, vy, vz, t: pt + f * dt };
           inWin = false; winDone = true;
         } else if (inWin) sample(y, z, dN);
+        // a ball that is cut by the mouth face before any front-side window opens (a steep drop onto a mouth that
+        // faces away: state 1): keep the true clearances to the lip edge and the gable roof (gl / gr, the same
+        // quantities sample() uses for the gap), and the cut-circle clearance to the opening (cBotB / cTopB): circle
+        // below the lip or above the ridge = distance to the edge line minus R; centre in the band = hh - rho above
+        // the lip, Hh - hh - rho/S under the roof
+        if (cTop === Infinity && Math.abs(dN) <= Rm) {
+          const dmB = dN / INCH_M, hhB = ((y - c.Ax) * c.tx + (z - c.Az) * c.tz) / INCH_M;
+          if (hhB > -R - 0.5 && hhB < Hh + R + 0.5) {
+            const rhoB = Math.sqrt(Math.max(0, R * R - dmB * dmB));
+            const gl = Math.hypot(dmB, hhB) - R, gr = hhB < Hh ? S * (Hh - hhB) - rhoB : Math.hypot(dmB, hhB - Hh) - R;
+            if (gl < gLip) gLip = gl;
+            if (gr < gRoof) gRoof = gr;
+            const b1 = hhB < 0 ? gl : hhB - rhoB, t1 = hhB > Hh ? gr : Hh - hhB - rhoB / S;
+            if (b1 < cBotB) cBotB = b1;
+            if (t1 < cTopB) cTopB = t1;
+          }
+        }
       }
       // centre crossing of the mouth plane
       if (!crossed && dPrev >= 0 && dN < 0) {
@@ -394,9 +445,23 @@ const BIO_MODEL = ((D) => {
       if (z <= floor || y > 108 * INCH_M) break;
     }
     endY = y; endZ = z; endT = t; last = { y, z, vy, vz, t };
-    // a centre crossing that never opened the front window (shot that came up from behind the plane line and fell back
-    // across its extension far below the opening): judge it at the crossing point itself, so it cannot score
-    if (crossed && cTop === Infinity) sample(crossState.y, crossState.z, 0);
+    // a centre crossing that never opened a front-side window: a steep drop onto the far-side CELL (state 1) or a shot
+    // that fell back across the mouth plane line far from the opening.  The cut-circle samples near the mouth
+    // (cTopB / cBotB) judge the pass; the centre must cross inside the opening (flat edge A at s = 0, ridge at s = Hh).
+    if (crossed && cTop === Infinity) {
+      if (cTopB === Infinity && cBotB === Infinity) {
+        // the sphere never comes near the mouth: judge the crossing point on the plane line itself (cannot score)
+        const hhX = ((crossState.y - c.Ax) * c.tx + (crossState.z - c.Az) * c.tz) / INCH_M;
+        cTop = -9; cBot = -9; gLip = Math.abs(hhX) - R; gRoof = S * (Hh - hhX) - R;
+      } else {
+        cTop = cTopB; cBot = cBotB;
+        if (cTop < 0) roofHit = true;
+        if (cBot < 0) lipHit = true;
+        if (cross && cross.s > 0 && cross.s < Hh) {
+          if (Math.min(cTop, cBot) >= 0) inside = { y: crossState.y, z: crossState.z, vy: crossState.vy, vz: crossState.vz, t: crossState.t };
+        } else { cBot = Math.min(cBot, -9); cTop = Math.min(cTop, -9); }      // crossing outside the opening: no clean pass
+      }
+    }
 
     let zone = 'short', margin = -9, sVal = crossed ? cross.s : null;
     if (crossed) {
@@ -407,14 +472,9 @@ const BIO_MODEL = ((D) => {
       else if (lipHit && roofHit) zone = cBot <= cTop ? 'lowRim' : 'highRim';
       else zone = cBot <= cTop ? 'short' : 'long';                         // clean pass under the lip or over the roof
     }
-    // Physical outcome names. State 0: the flat edge A is the bottom lip, the ridge is the gable roof on top.
-    // State 1: the open CELL B is turned 180 deg, so the flat edge A is the TOP of the opening and the ridge the
-    // BOTTOM. The A-side and ridge-side results then swap: passing beyond A is "long" (over the CELL), passing
-    // beyond the ridge is "short" (under it), clipping A is a high-rim hit, clipping the ridge a low-rim hit.
-    if (c.state === 1) {
-      if (zone === 'short') zone = 'long'; else if (zone === 'long') zone = 'short';
-      else if (zone === 'lowRim') zone = 'highRim'; else if (zone === 'highRim') zone = 'lowRim';
-    }
+    // Physical outcome names. In both stable states the flat edge A is the bottom lip and the ridge the gable roof
+    // on top of the opening (the tip rocks the HIVE: the other CELL comes up the other way up on the far side),
+    // so the names are the same.
     // gap = signed 3D clearance to the nearest rim (lip edge or roof); negative = overlap. Only meaningful for
     // shots that reach the opening plane (crossed).
     const gap = crossed ? Math.min(gLip, gRoof) : null;
@@ -456,9 +516,9 @@ const BIO_MODEL = ((D) => {
   // ---------------- RPM solver ----------------
   // Every RPM interval (0..rpmMax) that puts the POLLEN cleanly through the open CELL.
   // Coarse scan every `step` rpm with a bisected edge at each sign change.  A narrow window (a few rpm wide:
-  // the second window at 31 in, the last windows at 34.5 .. 34.7 in) can hide between two coarse samples, so
-  // each coarse local maximum that still misses is refined with a golden-section search of the margin; if the
-  // peak is >= 0 the two edges of that window are bisected out.
+  // the last windows near 31 in) can hide between two coarse samples, so each coarse local maximum that still
+  // misses is refined with a golden-section search of the margin; if the peak is >= 0 the two edges of that
+  // window are bisected out.
   function solveWindow(p, state, opts = {}) {
     const rpmMax = opts.rpmMax ?? 6000;
     const step = opts.step ?? 20;
@@ -609,7 +669,7 @@ const BIO_MODEL = ((D) => {
   function hivePoints(hive) { return hive.tips * MANUAL.pointsTip + hive.contents.length * MANUAL.pointsCell; }
 
   return {
-    hiveGeometry, opening, hiveCells, upCell, bodyToWorld, worldToBody, robotLimits,
+    hiveGeometry, hivePhi, opening, hiveCells, upCell, farSideNeedDeg, farSideDropDeg: FAR_DROP_DEG, bodyToWorld, worldToBody, robotLimits,
     launchInfo, rpmForExitSpeed, makeCtx, simulateShot, evalShot, solveWindow, launcherRun,
     driveKin, midtakePath, pathAt, midtakeKin, tipThreshold, ROOF_SIN,
     newHive, scorePollen, hivePoints,
