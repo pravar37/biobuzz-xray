@@ -20,10 +20,9 @@ A side-view model of the BIOBUZZ robot, built from the original robot CAD
 - **Up close:** slow-motion animation of one POLLEN: floor, Ramp Plate, chute under the
   Simba's Wheel rollers, ball-guide hook, under the drum, round the Launch Ramp groove, out at 75°.
 - **Distance table:** RPM window for each robot distance.
-- **HIVE TIP:** the HIVE rocks 52.85 deg about the pivot (2 s animation) when the 8th POLLEN lands: the full
-  CELL goes down, its POLLEN spills to the floor, and the other CELL comes up at the far end of the pivot,
-  facing the far side. In state 1 (far-side CELL B up) no audience-side shot scores: the POLLEN comes down
-  at 64 - 69 deg along the mouth face and clips the ridge edge (a clean drop needs 70.8 deg or more).
+- **HIVE TIP:** when the 8th POLLEN lands in the open CELL, the TIP scores 20 points, the open CELL resets
+  (it is empty again) and a confetti burst plays over the side view. The HIVE does not move: the audience-side
+  CELL A stays open, so the solver, chart and distance table stay valid after a TIP.
 
 ## What the numbers mean (read this before you use them)
 
@@ -37,7 +36,8 @@ A side-view model of the BIOBUZZ robot, built from the original robot CAD
   every RPM by about 10 %. Use the table as a starting point, then set the real RPM on the robot
   (start at 12 in from the wall, 2,400 rpm, change by 50 rpm).
 - Default shot (25 g, state 0): scores from 7.4 to 31.1 in; 2,430 rpm covers 7.4 ... 30.3 in.
-  State 1 (after a TIP, far-side CELL B up): no RPM scores from the audience side.
+  The model also has a tipped state 1 (far-side CELL B up): no RPM scores from the audience side there.
+  The app does not animate the TIP, so it always stays in state 0.
 
 Details, corrections and what was withdrawn: `docs/hood_fix_paper/CORRECTION.md`.
 

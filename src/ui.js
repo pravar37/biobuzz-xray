@@ -39,7 +39,7 @@
 
   // ============================ simulation state ============================
   const sim = {
-    hive: M.newHive(), phi: 0, tip: null, flash: null, spill: [],
+    hive: M.newHive(), phi: 0, flash: null, confetti: [],
     balls: [], feed: false, feedLeft: 0, preload: MANUAL.preload, nextFeed: 0, lastLaunch: -9, t: 0,
   };
   const rb = () => p.ballDia / 2;
@@ -221,8 +221,8 @@
         <tr><td>Pivot to mouth face = gap/2 + depth = 9.42 + 12.04</td><td>${g.rOuter.toFixed(2)} in</td></tr>
         <tr><td>Mouth face lean from vertical = asin((53.5 − 43.95) ÷ 21.46)</td><td>${g.alphaDeg.toFixed(2)}°</td></tr>
         <tr><td>Flat-edge corner → ridge corner, state 0 (audience-side CELL A up)</td><td>y ${g.flat[0].toFixed(2)}, z ${g.flat[1].toFixed(2)} → y ${g.peak[0].toFixed(2)}, z ${g.peak[1].toFixed(2)} in</td></tr>
-        <tr><td>Flat-edge corner → ridge corner, state 1 (far-side CELL B up, after a TIP)</td><td>y ${op1.A[0].toFixed(2)}, z ${op1.A[1].toFixed(2)} → y ${op1.B[0].toFixed(2)}, z ${op1.B[1].toFixed(2)} in</td></tr>
-        <tr><td>TIP: the HIVE rocks over the pivot (2 × ${g.alphaDeg.toFixed(2)}°) so the other CELL comes up at the other end of the beam, facing the far side (Fig 9-10: 30° rest tilt, 60° between the states, field CAD)</td><td>${(g.phiTip * R2D).toFixed(2)}°</td></tr>
+        <tr><td>Flat-edge corner → ridge corner, state 1 (far-side CELL B up; HIVE tipped: model geometry, the app keeps the HIVE still)</td><td>y ${op1.A[0].toFixed(2)}, z ${op1.A[1].toFixed(2)} → y ${op1.B[0].toFixed(2)}, z ${op1.B[1].toFixed(2)} in</td></tr>
+        <tr><td>TIP: the HIVE rocks over the pivot (2 × ${g.alphaDeg.toFixed(2)}°) so the other CELL comes up at the other end of the beam, facing the far side (Fig 9-10: 30° rest tilt, 60° between the states, field CAD; the app does not animate the rock)</td><td>${(g.phiTip * R2D).toFixed(2)}°</td></tr>
         <tr><td>Ridge corner with CELL A up (manual top 65.6 in, 0.4 in inside nominal)</td><td>y ${g.peak[0].toFixed(2)}, z ${g.peak[1].toFixed(2)} in</td></tr>
         <tr><td>Usable POLLEN-centre height through the mouth at x = 0</td><td>${(MANUAL.pollenDia / 2).toFixed(2)} to ${g.hMax.toFixed(2)} in</td></tr>
         <tr><td>Gable roof slope (front view, half width 10 in, rise 6.39 in)</td><td>sin = ${S}</td></tr>
@@ -254,15 +254,15 @@
       <p><b>Flight.</b> RK4 integration (1 ms for the animation, 3 ms inside the solver) with gravity, quadratic drag ½ρ·Cd·A·v² and Magnus force ½ρ·Cl·A·v²; Cl = min(ClMax, max(−ClMax, ClK · r · ω ÷ v)) (negative Cl = topspin: the force pushes down).</p>
       <p><b>Scoring.</b> The whole POLLEN must fit through the pentagon mouth without touching it. While the mouth face cuts the ball, the ball's cross-section circle must stay inside the opening (flat lip at h = 0, gable roof at h = 14 with slope sin = ${S}). Clearance is the smallest remaining distance to the lip edge or the gable roof during that test (3-D distance). A clean pass scores: the ball then bounces inside the CELL and drops into the pocket. A rim hit clanks off the edge of the mouth (bottom edge or top edge) and bounces away. Short shots pass under the CELL or clip its underside; a ball that gets in and clips the roof or floor of the CELL from inside is turned back out. Long shots sail over the CELL. Misses also rebound off the CELLS and the pivot hub. Low shots land in front of the HIVE and high shots land behind it, up to the audience wall or the far edge of the view. A ball that comes down over the ridge of a mouth that faces away (state 1) is judged on the same cut circle for the whole cut, with the true distance to the lip and ridge edges, and its centre must cross the mouth face between A and B.</p>
       <p><b>Distance.</b> The robot stays square in front of the HIVE: the launch point is level with the CELL centre (the mouth is 20 in wide), so sideways aim error is not simulated. The robot can move from ${LIMITS.min.toFixed(1)} in (back of the robot at the wall) to ${LIMITS.max.toFixed(1)} in (front of the robot at the HIVE frame base).</p>
-      <p><b>Inside the CELL.</b> The ball is treated in the side-view plane (x = 0). The HIVE tips at 8 POLLEN in the open CELL: this is a simulator setting, the manual gives no number. A TIP scores 20 points and empties the CELL. A TIP is a slow rock of ${(g.phiTip * R2D).toFixed(1)}° about the pivot (animated over 2 s; the real HIVE is slow, the manual gives no time): the full CELL goes down on its side and its POLLEN spills out to the floor, and the other CELL comes up at the other end of the pivot with its mouth facing the far side. So after a TIP the open CELL is on the far side and its mouth faces away from the audience: a POLLEN from the audience side comes down along the face (${M.farSideDropDeg[0]}–${M.farSideDropDeg[1]}° below horizontal at the mouth) and clips the ridge edge, while a clean drop needs ${M.farSideNeedDeg().toFixed(1)}° or more. The solver therefore finds no RPM window in state 1: TIP the HIVE back (Reset HIVE) or shoot from the far side.</p>
+      <p><b>Inside the CELL.</b> The ball is treated in the side-view plane (x = 0). The HIVE tips at 8 POLLEN in the open CELL: this is a simulator setting, the manual gives no number. A TIP scores 20 points. The app then resets the open CELL (it is empty again) and shows a confetti burst over the side view. The HIVE does not move, so the audience-side CELL A stays open and the solver, chart and distance table stay the same. Reset HIVE clears the HIVE score and starts a new run.</p>
       <h4>Estimates (fixed for this app)</h4>
       <p>POLLEN mass 0.025 kg (AndyMark: about 25 g), Cd 0.50, ClK 1.0, ClMax 0.33, grip 0.60, spin ratio −0.67 (topspin) and midtake slip 0.75 are estimates, not manual or CAD values (the mass is the AndyMark value; the first version used 0.070 kg). Measure your robot and shoot on a real field to tune them.</p>
       <div class="rst"><span>Put the starting values back: robot at ${DEFAULTS.robotY} in from the wall, flywheel at the solved RPM (or ${fmt0(DEFAULTS.shooter)} rpm if no RPM scores), HIVE and score reset.</span><button class="gh" id="resetAll">Reset all</button></div>`;
     $('resetAll').onclick = resetAll;
   }
-  // Clear the HIVE run (hive, cells, tip, animation, POLLEN, feed). load = true also refills the 4 manual POLLEN.
+  // Clear the HIVE run (hive, cells, confetti, POLLEN, feed). load = true also refills the 4 manual POLLEN.
   function resetSim(load) {
-    sim.hive = M.newHive(); sim.phi = 0; sim.tip = null; sim.flash = null; sim.spill = []; sim.balls = []; sim.feed = false; sim.feedLeft = 0; sim.nextFeed = 0; sim.lastLaunch = -9;
+    sim.hive = M.newHive(); sim.phi = 0; sim.flash = null; sim.confetti = []; sim.balls = []; sim.feed = false; sim.feedLeft = 0; sim.nextFeed = 0; sim.lastLaunch = -9;
     if (load) sim.preload = MANUAL.preload;
     $('feed').checked = false;
   }
@@ -357,7 +357,7 @@
 
     // actions
     $('fire').textContent = 'Fire POLLEN · ' + sim.preload + ' left';
-    $('fire').disabled = sim.preload <= 0 || !!sim.tip;
+    $('fire').disabled = sim.preload <= 0;
     $('reload').disabled = sim.preload >= MANUAL.preload;
     $('feed').checked = sim.feed;
     markTable();
@@ -1035,7 +1035,7 @@
     const px = X(MANUAL.pivotY), pz = Z(MANUAL.pivotZ);
     lineSeg(g, px, pz, X(46.5), pz, 'rgba(255,255,255,.15)', 1, [3, 4]);
     label(g, 'pivot 43.95 in', X(46.5) - 2, pz + 9, 'rgba(255,255,255,.44)', 10, 'right', 600, MONO);
-    if (!sim.tip && sim.hive.state === 0) {
+    if (sim.hive.state === 0) {
       const gg = M.hiveGeometry();
       for (const [pt, txt] of [[gg.flat, '53.5 in'], [gg.peak, '66.0 in']]) {
         lineSeg(g, X(pt[0]), Z(pt[1]), X(44.5), Z(pt[1]), 'rgba(255,255,255,.12)', 1, [3, 4]);
@@ -1064,8 +1064,8 @@
     };
     quad([P(-rO, 0), P(rO, 0), P(rO, Hh), P(-rO, Hh)], 'rgba(148,163,184,.07)', 'rgba(203,213,225,.55)', 1.4);
     quad([P(-rI, 0), P(rI, 0), P(rI, Hh), P(-rI, Hh)], 'rgba(255,255,255,.045)', 'rgba(148,163,184,.3)', 1);
-    // Up-facing CELL at the current rotation (M.upCell): in a tip the highlight stays on the filled CELL while it goes
-    // down, and moves to the other CELL when its mouth normal passes horizontal (halfway through the rock).
+    // Up-facing CELL at the current rotation (M.upCell): the HIVE does not move in this app (state stays 0), so the
+    // open CELL is always the audience-side CELL A.
     const upSign = M.upCell(phi), downSign = -upSign;
     quad([P(downSign * rI, 0), P(downSign * rO, 0), P(downSign * rO, Hh), P(downSign * rI, Hh)], 'rgba(100,116,139,.14)', 'rgba(148,163,184,.42)', 1, [4, 4]);
     {
@@ -1081,32 +1081,29 @@
     g.restore();
     g.beginPath(); upList.forEach((q, i) => { if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.closePath();
     g.strokeStyle = '#4ade80'; g.lineWidth = 1.8; g.stroke();
-    if (!sim.tip) {
-      if (sim.hive.contents.length <= 2) {
-        label(g, 'OPEN CELL', cc[0], cc[1] - 6 - (sim.hive.contents.length ? 16 : 0), 'rgba(200,255,222,.92)', 10, 'center', 800);
-        label(g, sim.hive.state === 0 ? 'audience side' : 'far side', cc[0], cc[1] + 8 - (sim.hive.contents.length ? 16 : 0), 'rgba(200,255,222,.62)', 9.5, 'center', 600);
-      }
-      const op = M.opening(sim.hive.state, rb());
-      const O = (s) => [X(op.A[0] + op.t[0] * s), Z(op.A[1] + op.t[1] * s)];
-      const a = O(0), b = O(Hh), m1 = O(op.sMin), m2 = O(op.sMax);
-      lineSeg(g, a[0], a[1], b[0], b[1], 'rgba(4,8,12,.9)', 6);
-      lineSeg(g, a[0], a[1], m1[0], m1[1], 'rgba(251,113,133,.9)', 3.4);
-      lineSeg(g, m1[0], m1[1], m2[0], m2[1], '#86efac', 3.6);
-      lineSeg(g, m2[0], m2[1], b[0], b[1], 'rgba(251,113,133,.9)', 3.4);
-      sim.hive.contents.forEach((c, i) => {
-        const q = SCAT[i % SCAT.length];
-        const sg2 = c.sgn || (sim.hive.state === 0 ? 1 : -1);
-        const w = M.bodyToWorld(sg2 * (Math.abs(c.s) + q[0]), c.t + q[1], M.hivePhi(sim.hive.state));
-        pollen(g, X(w[0]), Z(w[1]), rbU);
-      });
+    if (sim.hive.contents.length <= 2) {
+      label(g, 'OPEN CELL', cc[0], cc[1] - 6 - (sim.hive.contents.length ? 16 : 0), 'rgba(200,255,222,.92)', 10, 'center', 800);
+      label(g, 'audience side', cc[0], cc[1] + 8 - (sim.hive.contents.length ? 16 : 0), 'rgba(200,255,222,.62)', 9.5, 'center', 600);
     }
-    drawSpill(g);
+    const op = M.opening(sim.hive.state, rb());
+    const O = (s) => [X(op.A[0] + op.t[0] * s), Z(op.A[1] + op.t[1] * s)];
+    const a = O(0), b = O(Hh), m1 = O(op.sMin), m2 = O(op.sMax);
+    lineSeg(g, a[0], a[1], b[0], b[1], 'rgba(4,8,12,.9)', 6);
+    lineSeg(g, a[0], a[1], m1[0], m1[1], 'rgba(251,113,133,.9)', 3.4);
+    lineSeg(g, m1[0], m1[1], m2[0], m2[1], '#86efac', 3.6);
+    lineSeg(g, m2[0], m2[1], b[0], b[1], 'rgba(251,113,133,.9)', 3.4);
+    sim.hive.contents.forEach((c, i) => {
+      const q = SCAT[i % SCAT.length];
+      const sg2 = c.sgn || (sim.hive.state === 0 ? 1 : -1);
+      const w = M.bodyToWorld(sg2 * (Math.abs(c.s) + q[0]), c.t + q[1], M.hivePhi(sim.hive.state));
+      pollen(g, X(w[0]), Z(w[1]), rbU);
+    });
     circ(g, pv[0], pv[1], Math.max(3, 1.0 * U), '#0a0e16', 'rgba(203,213,225,.8)', 1.6);
     circ(g, pv[0], pv[1], 1.6, 'rgba(203,213,225,.8)');
   }
 
   function drawPreview(g) {
-    const s = cache.shot; if (!s || sim.tip) return;
+    const s = cache.shot; if (!s) return;
     const ok = s.zone === 'score', tr = s.trace;
     g.beginPath(); tr.forEach((q, i) => { const x = X(q[1]), y = Z(q[2]); if (i) g.lineTo(x, y); else g.moveTo(x, y); });
     g.strokeStyle = ok ? 'rgba(74,222,128,.58)' : 'rgba(251,113,133,.48)'; g.lineWidth = 1.7; g.lineJoin = 'round'; g.setLineDash([6, 5]); g.stroke(); g.setLineDash([]);
@@ -1179,12 +1176,13 @@
     lineSeg(g, rx, Z(0), rx, Z(16.2), 'rgba(255,255,255,.16)', 1, [3, 4]);
     label(g, p.robotY.toFixed(1) + ' in', clamp(rx, 30, W - 30), Z(16.2) - 9, 'rgba(255,255,255,.62)', 10.5, 'center', 600, MONO);
     drawRobot(g, rx, Z(0), U, false);
+    drawConfetti(g);
     if (sim.flash) {
       const k = (sim.t - sim.flash.t) / 1.7;
       if (k < 1) label(g, sim.flash.text, X(40), Z(6.5) - k * 10, `rgba(134,239,172,${(1 - k).toFixed(3)})`, 17, 'center', 800);
       else sim.flash = null;
     }
-    if (!sim.feed && !sim.tip && W >= 560) label(g, 'drag the robot to move it', W - 12, 17, 'rgba(255,255,255,.34)', 10, 'right', 600);
+    if (!sim.feed && W >= 560) label(g, 'drag the robot to move it', W - 12, 17, 'rgba(255,255,255,.34)', 10, 'right', 600);
   }
 
   // ============================ robot close-up canvas ============================
@@ -1220,55 +1218,60 @@
   }
 
   // ============================ simulation ============================
-  // Tip animation: the HIVE rocks from one stable state to the other (M.hivePhi, 2*alpha). The filled CELL goes
-  // down on its side: its POLLEN rolls to the mouth and falls out to the TILES. sim.tip.balls = the POLLEN that were
-  // in the filled CELL: each one rolls out (body fraction e0 .. e1) and then falls freely; a POLLEN that has landed
-  // stays on the floor (sim.spill) until Reset HIVE.
-  const TIP_SEC = 2.0, TIP_G = 386.09;
-  function drawSpill(g) {
-    const rbU = Math.max(3, rb() * U * 0.94);
-    for (const b of sim.spill) pollen(g, X(b.y), Z(b.z), rbU);
-    const T = sim.tip; if (!T) return;
-    const f = Math.min(1, T.t / T.dur), e = f < 0.5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2;
-    for (const b of T.balls) {
-      let w;
-      if (e <= b.e0) w = M.bodyToWorld(b.s0, b.t, sim.phi);
-      else if (e < b.e1) w = M.bodyToWorld(b.s0 + (b.s1 - b.s0) * (e - b.e0) / (b.e1 - b.e0), b.t, sim.phi);
-      else {
-        const tau = (e - b.e1) * T.dur;
-        let y = b.y0 + b.vy * tau, z = b.z0 + b.vz * tau - 0.5 * TIP_G * tau * tau;
-        if (z <= b.zL) { y = b.yL; z = b.zL; }
-        w = [y, z];
-      }
-      pollen(g, X(w[0]), Z(w[1]), rbU);
+  // A TIP does not move the HIVE in this app: the 8th POLLEN in the open CELL scores the TIP, the CELL empties (the
+  // HIVE stays in state 0, audience-side CELL A open) and a confetti burst falls over the side view.
+  const CONF_COL = ['#fde047', '#4ade80', '#60a5fa', '#f472b6', '#fb923c', '#a78bfa', '#f87171', '#34d399', '#fef08a', '#93c5fd'];
+  const CONF_N = 170, CONF_G = 430, CONF_DRAG = 1.6;
+  function burstConfetti() {
+    if (!W || !H) return;
+    for (let i = 0; i < CONF_N; i++) {
+      sim.confetti.push({
+        x: Math.random() * W,
+        y: -10 - Math.random() * H * 0.45,
+        vx: (Math.random() - 0.5) * 110, vy: 60 + Math.random() * 190,
+        w: 5 + Math.random() * 6, h: 3 + Math.random() * 6,
+        col: CONF_COL[(Math.random() * CONF_COL.length) | 0], shape: (Math.random() * 3) | 0,
+        rot: Math.random() * 6.2832, vr: (Math.random() - 0.5) * 16,
+        flap: Math.random() * 6.2832, vf: 5 + Math.random() * 9,
+        sway: Math.random() * 6.2832, vs: 1.5 + Math.random() * 2.5,
+        age: -Math.random() * 0.5, life: 2.1 + Math.random() * 0.9,
+      });
     }
   }
-  function startTip(balls) {
-    const gg = M.hiveGeometry(), Hh = MANUAL.openH, rO = gg.rOuter, rb0 = rb();
-    const from = sim.phi, to = M.hivePhi(sim.hive.state), sgn = sim.hive.state === 1 ? 1 : -1;   // sgn: the CELL that was up, now going down
-    const nb = (balls || []).length;
-    const list = (balls || []).map((c, i) => {
-      const q = SCAT[i % SCAT.length], t = Math.max(1.05 * rb0, Math.min(Hh - 1.05 * rb0, c.t + q[1]));
-      const s0 = sgn * (Math.abs(c.s) + q[0]), s1 = sgn * (rO - rb0);
-      const e0 = 0.42 + 0.03 * i, e1 = 0.5 + 0.03 * i;                      // body fraction: roll-out starts .. leaves the mouth
-      const ph = from + e1 * (to - from), cp = Math.cos(ph), sp = Math.sin(ph);
-      const nx = gg.u0[0] * cp - gg.u0[1] * sp, nz = gg.u0[0] * sp + gg.u0[1] * cp;   // mouth normal at rotation ph
-      const w = M.bodyToWorld(s1, t, ph), vz = sgn * nz * 22;
-      const tau = (vz + Math.sqrt(vz * vz + 2 * TIP_G * Math.max(0, w[1] - rb0))) / TIP_G;
-      // the POLLEN leave the mouth outward and land on the TILES in a small pile: the landing points are spread
-      // along the floor, and the horizontal exit speed follows from the landing point (no sideways jump at landing)
-      const yL = w[0] + sgn * nx * 22 * tau + (i - (nb - 1) / 2) * 2.2, vy = (yL - w[0]) / tau;
-      return { s0, s1, t, e0, e1, y0: w[0], z0: w[1], vy, vz, zL: rb0, yL };
-    });
-    sim.tip = { from, to, t: 0, dur: TIP_SEC, balls: list };
-    cache.pk = '';
-    recompute(); syncOutputs(); drawChart(); refreshTable();
+  function stepConfetti(dt) {
+    const out = [];
+    for (const c of sim.confetti) {
+      c.age += dt; if (c.age >= c.life) continue;
+      if (c.age >= 0) {
+        c.vy += CONF_G * dt; c.vx *= Math.exp(-CONF_DRAG * dt); c.vy *= Math.exp(-CONF_DRAG * 0.35 * dt);
+        c.x += (c.vx + Math.sin(c.sway + c.age * c.vs) * 34) * dt;
+        c.y += c.vy * dt;
+        c.rot += c.vr * dt; c.flap += c.vf * dt;
+      }
+      if (c.y < H + 30) out.push(c);
+    }
+    sim.confetti = out;
+  }
+  function drawConfetti(g) {
+    for (const c of sim.confetti) {
+      if (c.age < 0) continue;
+      const a = clamp(Math.min(c.age / 0.06, (c.life - c.age) / 0.7), 0, 1); if (a <= 0) continue;
+      g.save(); g.globalAlpha = a; g.translate(c.x, c.y); g.rotate(c.rot); g.scale(Math.abs(Math.cos(c.flap)) * 0.9 + 0.1, 1);
+      g.fillStyle = c.col;
+      if (c.shape === 0) g.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
+      else if (c.shape === 1) { g.beginPath(); g.ellipse(0, 0, c.w / 2, c.h / 2, 0, 0, 6.2832); g.fill(); }
+      else { g.beginPath(); g.moveTo(0, -c.h); g.lineTo(c.w, 0); g.lineTo(0, c.h); g.lineTo(-c.w, 0); g.closePath(); g.fill(); }
+      g.restore();
+    }
   }
   function addToCell(shot) {
     const cr = shot.cellRest; if (!cr) return;
-    const was = sim.hive.contents.slice();
     const tipped = M.scorePollen(sim.hive, p, cr);
-    if (tipped) { sim.flash = { t: sim.t, text: 'HIVE TIP  +' + MANUAL.pointsTip }; startTip(was.concat([cr])); }   // all POLLEN in the CELL, the tipping one too
+    if (tipped) {
+      sim.hive.state = 0;          // no HIVE rock: the audience-side CELL A stays open, the CELL is empty again
+      sim.flash = { t: sim.t, text: 'HIVE TIP  +' + MANUAL.pointsTip };
+      burstConfetti();
+    }
     syncScore();
   }
   function launchBall(t0, shot) {
@@ -1277,21 +1280,12 @@
   }
   function step(dt) {
     sim.t += dt;
-    if (sim.tip) {
-      sim.tip.t += dt;
-      const f = Math.min(1, sim.tip.t / sim.tip.dur), e = f < 0.5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2;
-      sim.phi = sim.tip.from + e * (sim.tip.to - sim.tip.from);
-      if (f >= 1) {
-        sim.phi = sim.tip.to;
-        for (const b of sim.tip.balls) sim.spill.push({ y: b.yL, z: b.zL });
-        if (sim.spill.length > 24) sim.spill.splice(0, sim.spill.length - 24);
-        sim.tip = null; recompute(); syncOutputs(); drawChart(); refreshTable();
-      }
-    } else sim.phi = M.hivePhi(sim.hive.state);
-    const mk = M.midtakeKin(p), tipping = !!sim.tip;
+    sim.phi = M.hivePhi(sim.hive.state);
+    stepConfetti(dt);
+    const mk = M.midtakeKin(p);
     // Midtake feed: one batch of MANUAL.preload (4) POLLEN per switch-on, then it stops (and the switch clears
     // itself when the last POLLEN of the batch has left the midtake path).
-    if (sim.feed && !tipping) {
+    if (sim.feed) {
       if (sim.feedLeft > 0) {
         sim.nextFeed -= dt;
         if (sim.nextFeed <= 0) {
@@ -1304,7 +1298,7 @@
     for (const b of sim.balls) {
       if (b.kind === 'path') { b.s += mk.ballSpeed * dt; if (b.s >= mk.pathLen) { b.s = mk.pathLen; b.kind = 'wait'; } }
     }
-    if (p.shooter > 150 && !tipping && sim.t - sim.lastLaunch >= 0.14) {
+    if (p.shooter > 150 && sim.t - sim.lastLaunch >= 0.14) {
       const w = sim.balls.find((b) => b.kind === 'wait');
       if (w) { sim.balls.splice(sim.balls.indexOf(w), 1); launchBall(sim.t, cache.shot); sim.lastLaunch = sim.t; }
     }
@@ -1312,14 +1306,14 @@
       const b = sim.balls[i]; if (b.kind !== 'flight') continue;
       if (sim.t - b.t0 >= b.dur) {
         sim.balls.splice(i, 1);
-        if (!tipping && b.shot.zone === 'score') addToCell(b.shot);
+        if (b.shot.zone === 'score') addToCell(b.shot);
       }
     }
     if (sim.balls.length > 24) sim.balls.splice(0, sim.balls.length - 24);
   }
 
   // ============================ input wiring ============================
-  $('fire').onclick = () => { if (sim.preload <= 0 || sim.tip) return; sim.preload--; launchBall(sim.t, cache.shot); sim.lastLaunch = sim.t; syncOutputs(); };
+  $('fire').onclick = () => { if (sim.preload <= 0) return; sim.preload--; launchBall(sim.t, cache.shot); sim.lastLaunch = sim.t; syncOutputs(); };
   $('reload').onclick = () => { sim.preload = MANUAL.preload; syncOutputs(); };
   $('feed').onchange = (e) => { sim.feed = e.target.checked; sim.nextFeed = 0; sim.feedLeft = sim.feed ? MANUAL.preload : 0; };
   $('resetHive').onclick = () => {
