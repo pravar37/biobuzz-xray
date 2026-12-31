@@ -43,14 +43,16 @@ Details, corrections and what was withdrawn: `docs/hood_fix_paper/CORRECTION.md`
   physics, solver), `ui.js` (drawing), `cad2d.js` (CAD drawing data extracted from the STEP file)
 - `test/model.test.js` - 187 checks (`node test/model.test.js`)
 - `tools/extract_cad2d.py` - rebuilds `src/cad2d.js` from the original STEP file (about 7 minutes;
-  needs Python and OCP)
+  needs Python 3 with OCP (OpenCASCADE) and PIL; if OCP is not importable directly, set the
+  environment variable `OCP_PKG` to the folder that holds the OCP package)
 - `build.js` - `node build.js` writes `index.html`
 - `docs/hood_fix_paper/` - `CORRECTION.md` (current), `SUPERSEDED_Hood_Fix_Paper.html` / `.pdf`
   (withdrawn old paper), `withdrawn/` (old analysis, old ball-guide CAD, figures)
 
-Not in this repo (too big for GitHub): the STEP files (`Master Assembly (1).before-hood-fix.step`
-and `master2.step`), the packages and the manual PDFs. The app already contains the extracted
-CAD drawing. The top-down auto simulator is a separate repo:
+Not in this repo (too big for GitHub): the CAD files `Master Assembly (1).before-hood-fix.step`
+and `master2.step` (63 MB each), `BIOBUZZ_Hood_Fix_Package.zip` (correction note + original CAD),
+the FIRST manual and the Java book PDF, and the downloaded copy of the auto simulator. The app
+already contains the extracted CAD drawing. The top-down auto simulator is a separate repo:
 https://github.com/genfire209/biobuzz-auto-simulator
 
 ## Rebuild and test
@@ -58,5 +60,10 @@ https://github.com/genfire209/biobuzz-auto-simulator
 ```
 node build.js             # writes index.html
 node test/model.test.js   # 187 checks
-python tools/extract_cad2d.py path/to/Master Assembly (1).before-hood-fix.step   # only if the CAD drawing changes
+python tools/extract_cad2d.py "path/to/Master Assembly (1).before-hood-fix.step"   # only if the CAD drawing changes
 ```
+
+## Publish an update
+
+The live site is `index.html` from branch `main`, folder `/`. Edit `src/`, run `node build.js` and
+`node test/model.test.js`, then commit and push. GitHub Pages rebuilds the site in about a minute.

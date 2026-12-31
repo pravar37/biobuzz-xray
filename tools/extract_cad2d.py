@@ -2,8 +2,9 @@
 Default source: '../Master Assembly (1).before-hood-fix.step' (the robot as built: original hood, original ball guides,
 Launch Ramp and Hood Lock). The extracted drawing and the app model both describe this original CAD.
 
-Needs Python 3 with OCP (OpenCASCADE) and PIL; set OCP_PKG to the folder that holds the OCP package if it is not
-C:/Users/prava/AppData/Local/Temp/ocp_pkg.  Takes about 6-9 minutes (STEP read + transfer ~ 150-500 s).
+Needs Python 3 with OCP (OpenCASCADE: pip install cadquery-ocp) and PIL.  If OCP is not importable directly, set
+the environment variable OCP_PKG to the folder that holds the OCP package (it is put on sys.path).
+Takes about 6-9 minutes (STEP read + transfer ~ 150-500 s).
 
 Drawing: the robot CAD cut at the mid-plane x = 0, near half (x < 0) removed, seen from the right side.
 App frame (inches): F = -y_cad / 25.4, z = (z_cad + 10.2) / 25.4.
@@ -37,7 +38,9 @@ PROJ = os.path.dirname(HERE)
 SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.normpath(os.path.join(PROJ, '..', 'Master Assembly (1).before-hood-fix.step'))
 OUT = os.path.join(PROJ, 'src', 'cad2d.js')
 TMP = os.environ.get('CAD2D_TMP') or tempfile.mkdtemp(prefix='cad2d_')
-sys.path.insert(0, os.environ.get('OCP_PKG', r'C:/Users/prava/AppData/Local/Temp/ocp_pkg'))
+if os.environ.get('OCP_PKG'):
+    if os.environ.get('OCP_PKG'):
+    sys.path.insert(0, os.environ['OCP_PKG'])
 T0 = time.time()
 
 from OCP.BRep import BRep_Builder
@@ -172,7 +175,8 @@ log('  crossing solids %d' % len(cross))
 # ---------------------------------------------------------------- B. hidden-line removal per layer (one subprocess each)
 HLR_SRC = r'''
 import json, os, sys
-sys.path.insert(0, os.environ['OCP_PKG'])
+if os.environ.get('OCP_PKG'):
+    sys.path.insert(0, os.environ['OCP_PKG'])
 from OCP.BRep import BRep_Builder
 from OCP.BRepAdaptor import BRepAdaptor_Curve
 from OCP.BRepTools import BRepTools
@@ -220,7 +224,8 @@ json.dump({'vis': edges(hs.VCompound()), 'outl': edges(hs.OutLineVCompound())}, 
 # ---------------------------------------------------------------- C. section of one crossing solid (one subprocess each)
 SEC_SRC = r'''
 import json, os, sys
-sys.path.insert(0, os.environ['OCP_PKG'])
+if os.environ.get('OCP_PKG'):
+    sys.path.insert(0, os.environ['OCP_PKG'])
 from OCP.BRep import BRep_Builder
 from OCP.BRepAdaptor import BRepAdaptor_Curve
 from OCP.BRepAlgoAPI import BRepAlgoAPI_Section
@@ -273,7 +278,7 @@ def run_helper(src, name, args, tries=4):
     path = os.path.join(TMP, name)
     open(path, 'w').write(src)
     for t in range(tries):
-        r = subprocess.run([sys.executable, path] + [str(a) for a in args], env=dict(os.environ, OCP_PKG=os.environ.get('OCP_PKG', r'C:/Users/prava/AppData/Local/Temp/ocp_pkg')))
+        r = subprocess.run([sys.executable, path] + [str(a) for a in args], env=dict(os.environ))
         if r.returncode == 0:
             return True
         log('  %s%s failed (rc %d), retry' % (name, args, r.returncode))
