@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BIOBUZZ X-Ray Shooter Lab</title>
+<style>
+:root{--bg:#05070b;--p1:#0b0e14;--p2:#10141c;--line:rgba(255,255,255,.09);--ink:rgba(255,255,255,.95);--mut:rgba(255,255,255,.6);--dim:rgba(255,255,255,.42);--cy:#67e8f9;--gold:#fde047;--grn:#4ade80;--red:#fb7185;--amb:#fbbf24;--pnk:#f472b6;--lime:#a3e635;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--ease:cubic-bezier(.16,1,.3,1);color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+header{display:flex;align-items:flex-end;gap:18px;padding:14px 20px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{font-size:24px;letter-spacing:-.035em;font-weight:700;margin:0;line-height:1.1}
+header p{margin:4px 0 0;color:var(--mut);font-size:13.5px;max-width:70ch}
+.hb{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.hb span{font:600 10.5px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--line);border-radius:999px;padding:6px 10px;color:var(--mut);white-space:nowrap}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(390px,450px);gap:16px;padding:14px 20px 22px;align-items:start}
+.left{min-width:0;display:flex;flex-direction:column;gap:10px}
+.stage{position:relative;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#070a10}
+#view{display:block;width:100%;touch-action:none;cursor:default}
+.legend{position:absolute;left:13px;top:11px;display:flex;gap:11px;flex-wrap:wrap;justify-content:flex-start;pointer-events:none;font:600 10.5px/1 var(--mono);color:var(--mut);letter-spacing:.02em;max-width:62%}
+.xcard{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#070a10}
+#detail{display:block;width:100%;height:254px}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.strip{display:grid;grid-template-columns:1.35fr 1fr 1fr 1.3fr .92fr;border:1px solid var(--line);border-radius:14px;background:var(--p1);overflow:hidden}
+.strip>div{padding:8px 12px;border-right:1px solid var(--line);min-width:0}
+.strip>div:last-child{border-right:0}
+.strip span{display:block;font-size:11.5px;color:var(--mut);white-space:nowrap}
+.strip b{display:block;font:600 17px/1.25 var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.strip .res b{font-size:19px;letter-spacing:-.01em}#stE{font-size:14px}
+.good{color:var(--grn)}.bad{color:var(--red)}.warn{color:var(--amb)}.mut{color:var(--mut)}
+.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pill{border:0;border-radius:999px;background:var(--gold);color:#151200;font-weight:700;padding:10px 20px;transition:background .25s var(--ease),transform .25s var(--ease);white-space:nowrap}
+.pill:hover{background:#facc15}.pill:active{transform:scale(.97)}.pill:disabled{opacity:.4;cursor:default}
+.gh{border:1px solid var(--line);background:var(--p2);border-radius:999px;padding:8px 14px;font-size:13.5px;white-space:nowrap;transition:border-color .25s}.gh:hover{border-color:rgba(255,255,255,.3)}.gh:disabled{opacity:.4;cursor:default}
+.sw{display:flex;align-items:center;gap:7px;font-size:13.5px;color:var(--mut);white-space:nowrap}.sw input{width:17px;height:17px;accent-color:var(--grn)}
+.score{margin-left:auto;font:600 12.5px/1.35 var(--mono);color:var(--mut);text-align:right}.score b{color:var(--ink)}
+.panel{border:1px solid var(--line);border-radius:18px;background:var(--p1);max-height:calc(100vh - 104px);overflow:auto;scrollbar-width:thin}
+.pad{padding:16px 16px 20px;display:flex;flex-direction:column;gap:14px}
+.card{border:1px solid var(--line);border-radius:16px;background:linear-gradient(180deg,rgba(74,222,128,.07),rgba(255,255,255,.01));padding:14px 14px 12px}
+.kick{font:700 10.5px/1 var(--mono);letter-spacing:.11em;text-transform:uppercase;color:var(--mut);display:flex;align-items:center;gap:8px;margin:0 0 8px}
+.kick::before{content:"";width:12px;height:2px;background:var(--kc,var(--grn))}
+.kick.cy{--kc:var(--cy)}.kick.gd{--kc:var(--gold)}.kick.pk{--kc:var(--pnk)}
+.solv{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.solv .big{display:flex;align-items:baseline;gap:8px}
+.solv .big strong{font-size:46px;line-height:.95;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.solv .big span{color:var(--mut);font-size:15px;font-weight:600}
+.solv .gh{margin-left:auto;padding:7px 13px;font-size:13px}
+.solline{margin:9px 0 0;font-size:13.5px;color:var(--mut);line-height:1.45}
+.solline b{color:var(--ink);font-weight:600}
+#status{margin:10px 0 0;font-size:13.5px;font-weight:600;line-height:1.4;border-radius:10px;padding:7px 10px;background:rgba(255,255,255,.045)}
+#status.good{background:rgba(74,222,128,.12);color:#86efac}#status.warn{background:rgba(251,191,36,.1);color:#fcd34d}#status.bad{background:rgba(251,113,133,.12);color:#fda4af}
+#chart{display:block;width:100%;height:148px;margin-top:10px}
+.chead{display:flex;justify-content:space-between;gap:8px;font:600 10.5px/1 var(--mono);color:var(--dim);margin-top:6px;letter-spacing:.02em}
+h3{font-size:15.5px;letter-spacing:-.015em;margin:0 0 2px}
+.group{border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.015);padding:13px 14px 12px}
+.ghead{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:10px}
+.ghead h3{margin:0}
+.ghead .sub{color:var(--mut);font-size:12.5px}
+.chip{border:1px solid var(--line);background:var(--p2);border-radius:999px;padding:3px 9px;font:600 11.5px/1.3 var(--mono);color:var(--mut);margin-left:4px}.chip:hover{color:var(--ink);border-color:rgba(255,255,255,.3)}
+.rows{display:grid;gap:9px}.rows.two{grid-template-columns:1fr 1fr;gap:9px 14px}
+.mrow{min-width:0}
+.mtop{display:flex;align-items:center;gap:7px;min-width:0}
+.port{font:700 10.5px/1 var(--mono);letter-spacing:.04em;border-radius:6px;padding:4px 5px;background:rgba(103,232,249,.1);color:var(--cy);border:1px solid rgba(103,232,249,.2);flex:none}
+.mname{font-size:13px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+.mnum,.tnum{width:70px;flex:none;background:var(--p2);border:1px solid var(--line);border-radius:9px;padding:4px 6px;font:600 13px/1.3 var(--mono);text-align:right;font-variant-numeric:tabular-nums;-webkit-appearance:textfield;appearance:textfield}
+.mnum::-webkit-inner-spin-button,.mnum::-webkit-outer-spin-button,.tnum::-webkit-inner-spin-button,.tnum::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.unit{font-size:11px;color:var(--dim);flex:none;width:26px}
+input[type=range]{width:100%;margin:6px 0 0;accent-color:var(--cy);height:18px}
+#s_shooter{accent-color:var(--pnk)}#s_intake{accent-color:var(--lime)}
+.gsum{margin:9px 0 0;font-size:12.5px;line-height:1.5;color:var(--mut);font-variant-numeric:tabular-nums}
+.gsum b{color:var(--ink);font-weight:600;font-family:var(--mono);font-size:12px}
+details{border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.015);padding:0 14px}
+summary{cursor:pointer;font-size:15.5px;font-weight:600;letter-spacing:-.015em;padding:12px 0;list-style:none;display:flex;align-items:center;gap:8px}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"+";display:inline-grid;place-items:center;width:18px;height:18px;border-radius:6px;background:rgba(255,255,255,.08);font:700 13px/1 var(--mono);color:var(--mut);flex:none}
+details[open] summary::before{content:"–"}
+summary small{font-weight:500;color:var(--dim);font-size:12px;margin-left:auto}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;padding:2px 0 14px}
+.fld{min-width:0}
+.fld .fl{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:12.5px;color:var(--mut);line-height:1.35}
+.fld .fl b{font:600 12px var(--mono);color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+.fld.wide{grid-column:1/-1}
+.fld .num{width:92px}
+.fnote{font-size:12.5px;color:var(--mut);line-height:1.55;margin:0 0 12px}
+.fnote b{color:var(--ink);font-weight:600}
+.doc{padding:4px 0 16px;font-size:13px;color:var(--mut);line-height:1.6}
+.doc h4{font:700 10.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin:14px 0 6px}
+.doc table{width:100%;border-collapse:collapse;font-size:12.5px}
+.doc td{padding:4px 6px 4px 0;border-bottom:1px solid rgba(255,255,255,.06);vertical-align:top}
+.doc td:last-child{text-align:right;font-family:var(--mono);white-space:nowrap;color:var(--ink);font-size:12px}
+.doc code{font:12px var(--mono);color:#bae6fd}
+.doc p{margin:6px 0}
+.doc .rst{display:flex;justify-content:space-between;gap:10px;align-items:center;border-top:1px solid var(--line);padding:10px 0 2px;margin-top:8px;font-size:12.5px}
+input#s_dist{accent-color:var(--cy)}input#s_shooter{accent-color:var(--pnk)}
+.thead{font:700 10.5px/1.4 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--dim);margin:14px 0 4px}
+table.dt{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+table.dt th{font:600 10px/1.2 var(--mono);color:var(--dim);text-align:right;padding:0 0 5px;text-transform:uppercase;letter-spacing:.05em}
+table.dt th:first-child,table.dt td:first-child{text-align:left}
+table.dt td{padding:5px 0;border-top:1px solid rgba(255,255,255,.06);text-align:right;font:500 12px/1.3 var(--mono);color:var(--mut);white-space:nowrap}
+table.dt td b{color:var(--ink);font-weight:700}
+table.dt tr[data-d]{cursor:pointer}
+table.dt tr[data-d]:hover td{color:var(--ink)}
+table.dt tr.cur td{color:var(--grn)}
+table.dt tr.cur td:first-child{font-weight:700}
+table.dt tr.cur td:first-child::before{content:"\25B8\00a0"}
+table.dt tr.none td:nth-child(2),table.dt tr.none td:nth-child(3){color:var(--dim)}
+.dnote{font-size:11.5px;color:var(--dim);margin:6px 0 0;line-height:1.45}
+main{justify-content:center}main>.left{max-width:930px}
+@media(max-width:1020px){main{grid-template-columns:minmax(0,1fr);padding:12px}.panel{max-height:none}main>.left{max-width:none}.legend{max-width:52%}.xcard{max-width:620px;margin:0 auto;width:100%}#detail{height:330px}}
+@media(max-width:560px){.strip{grid-template-columns:1fr 1fr}.strip>div{border-bottom:1px solid var(--line)}.strip>div:nth-child(2n){border-right:0}.strip>div:last-child{grid-column:1/-1;border-bottom:0}.rows.two,.fgrid{grid-template-columns:1fr}.legend{display:none}.score{margin-left:0;text-align:left;width:100%}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* ---- up-close launcher view ---- */
+.xcard{position:relative}
+#detail{cursor:zoom-in}
+.xopen{position:absolute;right:10px;top:10px;padding:4px 11px;font-size:12px;background:rgba(8,12,20,.82);backdrop-filter:blur(4px)}
+.cu{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;background:radial-gradient(1200px 700px at 50% 45%,#0b1220 0%,#05070b 72%);color:var(--ink)}
+.cu[hidden]{display:none}
+.cu-top{display:flex;align-items:flex-end;gap:16px;padding:13px 22px 10px;border-bottom:1px solid var(--line)}
+.cu-top h2{margin:0;font-size:19px;letter-spacing:-.025em}
+.cu-top .gh{margin-left:auto}
+.cu-stats{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-bottom:1px solid var(--line);background:rgba(255,255,255,.02)}
+.cu-stats>div{padding:7px 14px 8px;border-right:1px solid var(--line);min-width:0}
+.cu-stats>div:last-child{border-right:0}
+.cu-stats span{display:block;font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cu-stats b{display:block;font:600 15px/1.3 var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.cu-stage{position:relative;flex:1;min-height:0}
+#cuCv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cu-legend{position:absolute;left:16px;top:12px;display:flex;flex-direction:column;gap:6px;font:600 11px/1.3 var(--mono);color:var(--mut);pointer-events:none}
+.cu-legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.cu-note{position:absolute;left:16px;bottom:12px;max-width:330px;font-size:11.5px;line-height:1.5;color:var(--mut);pointer-events:none;background:rgba(4,8,14,.72);border:1px solid rgba(255,255,255,.06);border-radius:10px;padding:7px 10px}
+.cu-note b{color:var(--ink);font-weight:600}
+.cu-ctl{position:absolute;right:16px;top:12px;display:flex;flex-direction:column;gap:7px;align-items:stretch;padding:9px 12px 8px;border:1px solid var(--line);border-radius:12px;background:rgba(4,8,14,.8);backdrop-filter:blur(5px)}
+.cu-ctl label{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;line-height:1.2;color:var(--ink);cursor:pointer;user-select:none}
+.cu-ctl input[type=checkbox]{width:15px;height:15px;accent-color:#f472b6;margin:0}
+.cu-row{display:flex;align-items:center;gap:9px;font:600 11.5px/1 var(--mono);color:var(--mut)}
+.cu-row input[type=range]{width:180px;margin:0;accent-color:#f472b6;height:16px}
+.cu-row b{color:var(--ink);font:600 12.5px var(--mono);min-width:64px;text-align:right;font-variant-numeric:tabular-nums}
+.cu-ends{display:flex;justify-content:space-between;font:600 10px/1 var(--mono);color:var(--dim);margin:-4px 0 0 46px;gap:8px}
+@media(max-width:1100px){.cu-stats{grid-template-columns:repeat(4,minmax(0,1fr))}.cu-note{max-width:290px}.cu-row input[type=range]{width:130px}}
+@media(max-width:680px){.cu-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.cu-legend,.cu-note{display:none}.cu-top h2{font-size:16px}.cu-ctl{padding:6px 9px}.cu-row input[type=range]{width:100px}.cu-ends{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>BIOBUZZ X-Ray Shooter Lab</h1>
+    <p>Side x-ray of our robot only, cut in half: the ORIGINAL robot CAD (Master Assembly (1).before-hood-fix.step: original hood, original ball guides, Launch Ramp) is sliced at its centre plane and the near half is removed, so the hood, ball guides, Launch Ramp, drum and flywheel show exactly as they are. Set the flywheel RPM and how far the robot is from the wall (the hood angle slider turns the hood in the drawing only): the POLLEN leaves the Launch Ramp at 75.0° and the flight physics shows the RPM window that sends it into the open HIVE CELL, or that no RPM can. <b>Up close</b> shows the whole robot cut in slow motion: the POLLEN comes in, climbs the intake and goes to the flywheel.</p>
+  </div>
+  <div class="hb"><span>Manual TU15</span><span>Robot CAD</span><span>Red · audience side</span></div>
+</header>
+<main>
+  <section class="left">
+    <div class="stage">
+      <canvas id="view" aria-label="Side x-ray view: the robot CAD cut in half at its centre plane (near half removed). Audience wall on the left, the BIOBUZZ HIVE on the right, the robot on the floor. Drag the robot to move it."></canvas>
+      <div class="legend">
+        <span><i style="background:#67e8f9"></i>structure</span>
+        <span><i style="background:#fbbf24"></i>drive</span>
+        <span><i style="background:#a3e635"></i>midtake</span>
+        <span><i style="background:#f472b6"></i>shooter</span>
+        <span><i style="background:#fde047"></i>POLLEN</span>
+        <span><i style="background:#4ade80"></i>open CELL</span>
+      </div>
+    </div>
+    <div class="strip">
+      <div class="res"><span>Shot result at current shooter RPM</span><b id="resTxt">—</b></div>
+      <div><span>POLLEN exit speed</span><b id="stV">—</b></div>
+      <div><span>Peak height</span><b id="stA">—</b></div>
+      <div><span>At the mouth face</span><b id="stE">—</b></div>
+      <div><span>Clearance</span><b id="stC">—</b></div>
+    </div>
+    <div class="actions">
+      <button class="pill" id="fire">Fire POLLEN</button>
+      <button class="gh" id="upClose" title="Open the big up-close view: the whole robot cut in half, with the intake rollers, belt, motors, drum and hood in slow motion">⤢ Up close</button>
+      <label class="sw" title="Run the midtake at its fixed speed (312 rpm motor, 1:1). One switch-on feeds 4 POLLEN (one robot load): they ride the rollers to the flywheel and fire as they arrive. The feed then stops and the switch clears; switch it on again for 4 more."><input type="checkbox" id="feed"> Midtake feed · 4</label>
+      <button class="gh" id="reload">Reload 4</button>
+      <button class="gh" id="resetHive">Reset HIVE</button>
+      <span class="score" id="score"></span>
+    </div>
+  </section>
+  <section class="panel">
+    <div class="pad">
+      <div class="card">
+        <p class="kick" id="solvKick">Solver · shooter RPM needed</p>
+        <div class="solv">
+          <div class="big"><strong id="solvRpm">—</strong><span>rpm</span></div>
+          <button class="gh" id="useRpm">Use this RPM</button>
+        </div>
+        <p class="solline" id="solvRange"></p>
+        <p class="solline" id="solvExit"></p>
+        <p id="status" role="status"></p>
+        <canvas id="chart" aria-label="Clearance in the opening against shooter RPM. Green band is the scoring window."></canvas>
+        <div class="chead"><span id="chartL">clearance (in) vs rpm</span><span id="chartR">green = scores</span></div>
+      </div>
+      <div class="xcard"><canvas id="detail" aria-label="X-ray close-up of the robot CAD cut in half at its centre plane: side plates, belly plate, wheels, midtake chute, turret deck, ball-guide hook, Launch Ramp, shooter motor, drum and steel flywheel, hood and rack gear. Click to open it bigger."></canvas><button class="gh xopen" id="upCloseB" title="Open the big up-close view of the whole robot">⤢ Up close</button></div>
+      <div class="group">
+        <div class="ghead"><p class="kick pk" style="margin:0">Flywheel speed</p><span class="sub">sets the POLLEN exit speed</span></div>
+        <div class="rows" id="shooterRow"></div>
+        <p class="gsum" id="shooterSum"></p>
+      </div>
+      <div class="group">
+        <div class="ghead"><p class="kick pk" style="margin:0">Hood angle</p><span class="sub">turns the hood and the ball-guide rail ends on the rack gear (drawing only: the Launch Ramp sets the launch at 75°)</span></div>
+        <div class="rows" id="hoodRow"></div>
+        <p class="gsum" id="hoodSum"></p>
+      </div>
+      <div class="group">
+        <div class="ghead"><p class="kick cy" style="margin:0">Distance from the wall</p><span class="sub">robot square in front of the HIVE</span></div>
+        <div class="rows" id="distRow"></div>
+        <p class="gsum" id="distSum"></p>
+        <p class="thead" id="distHead">Flywheel RPM for each distance</p>
+        <div id="distTable"></div>
+        <p class="dnote">Tap a row: the robot moves to that distance and the flywheel takes that RPM. The robot stays centred in front of the HIVE; the table is solved for the Launch Ramp at 75.0° (the hood angle does not change it).</p>
+      </div>
+      <details open>
+        <summary>Launcher from the CAD <small>Launch Ramp, hood, guides, drum and flywheel</small></summary>
+        <div class="doc" id="launchDoc"></div>
+      </details>
+      <details>
+        <summary>Dimensions &amp; model <small>where the numbers come from</small></summary>
+        <div class="doc" id="doc"></div>
+      </details>
+    </div>
+  </section>
+</main>
+<div class="cu" id="closeup" hidden role="dialog" aria-modal="true" aria-labelledby="cuTitle">
+  <div class="cu-top">
+    <div>
+      <p class="kick pk" style="margin:0 0 5px">Up close · whole robot · our CAD cut in half</p>
+      <h2 id="cuTitle">Intake, chute, Launch Ramp and drum in real slow-motion physics</h2>
+    </div>
+    <button class="gh" id="cuClose" aria-label="Close the up-close view">Close ✕</button>
+  </div>
+  <div class="cu-stats">
+    <div><span>Flywheel</span><b id="cuRpm">—</b></div>
+    <div><span>Drum rim speed</span><b id="cuRim">—</b></div>
+    <div><span>POLLEN · on the way</span><b id="cuV">—</b></div>
+    <div><span>Reaches the flywheel</span><b id="cuGrip">—</b></div>
+    <div><span>Exit speed · launch</span><b id="cuExit">—</b></div>
+    <div><span>Time on the Launch Ramp</span><b id="cuT">—</b></div>
+    <div><span>Time scale</span><b id="cuWarp">—</b></div>
+  </div>
+  <div class="cu-stage">
+    <canvas id="cuCv" aria-label="Up-close side cut of the whole robot: the POLLEN rolls in on the floor, rides up the Ramp Plate and the chute under the Simba's Wheel rollers, round the ball-guide hook to the flywheel, is squeezed under the drum, driven round the Launch Ramp groove and leaves at the ramp exit at 75° with topspin."></canvas>
+    <div class="cu-ctl">
+      <label><input type="checkbox" id="cuAuto" checked> Auto slow-mo</label>
+      <div class="cu-row"><span>Speed</span><input type="range" id="cuSpeed" min="0" max="100" step="1" value="38" aria-label="Time scale"><b id="cuSpeedTxt">—</b></div>
+      <div class="cu-ends"><span>1× real time</span><span>very slow</span></div>
+    </div>
+    <div class="cu-legend">
+      <span><i style="background:#f472b6"></i>drum, flywheel, shooter motor, Launch Ramp (cut; the ramp stays fixed)</span>
+      <span><i style="background:#f9a8d2"></i>hood plates, rack gear, ball-guide rail ends (turn with the hood angle)</span>
+      <span><i style="background:#cbd5e1"></i>intake rollers, belt, pulleys, motor rotors (turning)</span>
+      <span><i style="background:#67e8f9"></i>structure (cut)</span>
+      <span><i style="background:#fde047"></i>POLLEN</span>
+    </div>
+    <div class="cu-note" id="cuNote"><b>Auto slow-mo:</b> fast on the intake, very slow under the drum. Drag <b>Speed</b> to set the time scale yourself. The POLLEN rolls in on the floor, up the Ramp Plate and the chute under the rollers, round the hook to the flywheel, is squeezed under the 72 mm drum (0.25 in), speeds up along the Launch Ramp groove and leaves at the ramp exit at 75° with topspin (gravity, drag, Magnus force; RK4, 1 ms). If the drum rim is slower than the ball, the POLLEN jams until the flywheel RPM is high enough. <b>Keys:</b> ↑ ↓ flywheel ± 100 rpm · ← → hood ± 1° · Esc closes.</div>
+  </div>
+</div>
+<script>
+/*CODE*/
+</script>
+</body>
+</html>

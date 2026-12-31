@@ -1,0 +1,37 @@
+{
+ "vacuum": {
+  "n": 20,
+  "maxErrIn": 0.00020492493707310002,
+  "apexx": null
+ },
+ "traceAgree": {
+  "n": 300,
+  "agree": 300,
+  "scored": 14
+ },
+ "oldBrute_state0": {
+  "nScore": 0,
+  "best": {
+   "margin": -15.630136649766989,
+   "rpm": 6000,
+   "y": 7.39,
+   "zone": "short",
+   "crossed": true
+  }
+ },
+ "oldBrute_state1": {
+  "nScore": 0,
+  "best": {
+   "margin": -1.8169794500652754,
+   "rpm": 6000,
+   "y": 7.39,
+   "zone": "lowRim",
+   "crossed": true
+  }
+ },
+ "newBrute12": {
+  "nScore": 539,
+  "lo": 3582,
+  "hi": 4120
+ }
+}

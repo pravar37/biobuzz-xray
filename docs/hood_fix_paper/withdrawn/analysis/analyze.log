@@ -1,0 +1,89 @@
+0.0s geom {"shaft":{"F":2.205,"z":12.691},"ballCentreRadius":2.4785376062762445,"railR":3.801,"hoodR":3.736,"drumR":1.3,"railStartDeg":-90,"oldLipDeg":-46.7,"newLipDeg":-33.7,"oldLaunchAngle":43.3,"newLaunchAngle":56.3,"oldRelease":{"F":3.904826578804936,"z":10.887187851323237},"newRelease":{"F":4.267029578396941,"z":11.315797220937323},"releaseShift":{"dF":0.3622029995920051,"dz":0.4286093696140867},"railArcOldDeg":43.3,"railArcNewDeg":56.3,"railEndArcMm":21.905456399514136,"hoodLipArcMm":21.530856382158593,"lipShiftMm":14.253383861734354,"railVolumeNew_mm3":10573.4,"sweepDeg":26.3,"cutDeg":-60,"railEndRetractedMm":null}
+0.0s bounds {"robotLimits":{"min":7.39,"max":44.47},"sMin":1.4,"sMax":12.33858218379602,"target":{"state0":[53.405082637274646,54.75373307118495],"state1":[52.159043494683786,52.24626692881505]},"lowestWindowPoint":{"state0":[53.405082637274646,54.75373307118495],"state1":[47.291221507020595,42.45050818902962]},"needDegOld_state0":46.17024548273896,"needDegOld_state1":45.344831359783726,"needDegNew_state0":46.136459823341006,"needDegNew_state1":45.30145810305896,"losOld_state1lowest":41.2457972806513,"losNew_state1lowest":41.14473100138144,"targetAtMinRobot_old":{"y":11.294826578804935,"z":10.887187851323237},"targetAtMinRobot_new":{"y":11.65702957839694,"z":11.315797220937323}}
+0.3s oldScan best {"margin":-1.8169794500652754,"rpm":6000,"zone":"lowRim","crossed":true,"s":12.484554223135168,"y":7.39,"state":1} crossed 46736 scored 0 of 90150
+0.4s map 0 40
+0.5s map 0 41
+0.6s map 0 42
+0.7s map 0 43
+0.8s map 0 44
+0.8s map 0 45
+0.9s map 0 46
+1.0s map 0 47
+1.1s map 0 48
+1.2s map 0 49
+1.4s map 0 50
+1.5s map 0 51
+1.6s map 0 52
+1.7s map 0 53
+1.9s map 0 54
+2.0s map 0 55
+2.1s map 0 56
+2.3s map 0 57
+2.5s map 0 58
+2.6s map 0 59
+2.8s map 0 60
+3.0s map 0 61
+3.2s map 0 62
+3.4s map 0 63
+3.6s map 0 64
+3.9s map 0 65
+4.1s map 0 66
+4.4s map 0 67
+4.7s map 0 68
+5.0s map 0 69
+5.3s map 0 70
+5.3s map 1 40
+5.4s map 1 41
+5.5s map 1 42
+5.6s map 1 43
+5.7s map 1 44
+5.8s map 1 45
+5.9s map 1 46
+6.0s map 1 47
+6.1s map 1 48
+6.2s map 1 49
+6.3s map 1 50
+6.5s map 1 51
+6.6s map 1 52
+6.7s map 1 53
+6.9s map 1 54
+7.0s map 1 55
+7.2s map 1 56
+7.3s map 1 57
+7.5s map 1 58
+7.6s map 1 59
+7.8s map 1 60
+8.0s map 1 61
+8.2s map 1 62
+8.4s map 1 63
+8.7s map 1 64
+8.9s map 1 65
+9.2s map 1 66
+9.4s map 1 67
+9.7s map 1 68
+10.0s map 1 69
+10.3s map 1 70
+10.3s map done 9150
+18.5s fine map done 3687 {"0":{"minA":49.5,"minAat":[49.5,7.39,0,1,5998.2,6000],"maxA_none":51},"1":{"minA":44.25,"minAat":[44.25,7.39,1,1,5875,5914.8],"maxA_none":45.85}}
+18.5s win 0 7.39 [{"lo":3077.5,"hi":3556.9,"mid":3317.2,"margin":3.98}] {"lo":3077.5,"hi":3556.9,"mid":3317.2,"margin":3.98}
+18.5s win 0 10 [{"lo":3296.9,"hi":3810.9,"mid":3553.9,"margin":3.33}] {"lo":3296.9,"hi":3810.9,"mid":3553.9,"margin":3.33}
+18.5s win 0 12 [{"lo":3581.8,"hi":4120.1,"mid":3851,"margin":2.79}] {"lo":3581.8,"hi":4120.1,"mid":3851,"margin":2.79}
+18.5s win 1 7.39 [{"lo":2370.1,"hi":2817.1,"mid":2593.6,"margin":4.76}] {"lo":2370.1,"hi":2817.1,"mid":2593.6,"margin":4.76}
+18.6s win 1 10 [{"lo":2436.2,"hi":2924.8,"mid":2680.5,"margin":4.41}] {"lo":2436.2,"hi":2924.8,"mid":2680.5,"margin":4.41}
+18.6s win 1 12 [{"lo":2527.4,"hi":3052.7,"mid":2790.1,"margin":4.02}] {"lo":2527.4,"hi":3052.7,"mid":2790.1,"margin":4.02}
+18.9s score range {"s0":[7.39,16.39],"s1":[7.39,19.39]}
+19.0s old range {"0":{"n":0},"1":{"n":0}}
+29.6s MC old {"anyScore":5,"anyDraw":5,"drawsHitPct":0.8333333333333334,"bestMargin":0.0407153092617385,"per":{"10":{"scored":0,"bestMargin":-3.9564619183482956},"12":{"scored":0,"bestMargin":-7.4277038186947095},"20":{"scored":0,"bestMargin":-9},"7.39":{"scored":5,"bestMargin":0.0407153092617385}},"hits":[{"draw":198,"state":1,"y":7.39,"rpm":5705,"margin":0.0066975315659763,"angle":43.80128541575681,"grip":0.7211752836398663,"spin":-0.7844167150638217,"ballMass":0.0630438389396167,"ballDia":2.810386658934441,"Cd":0.479379908165502,"ClK":1.0168148358289668},{"draw":257,"state":1,"y":7.39,"rpm":5690,"margin":0.020424591162685468,"angle":44.081699743049015,"grip":0.6374430930735009,"spin":-0.7202019648650102,"ballMass":0.08814710982694735,"ballDia":2.8197267680561002,"Cd":0.5227896498401868,"ClK":0.8699229236872332},{"draw":341,"state":1,"y":7.39,"rpm":5840,"margin":0.0407153092617385,"angle":43.978550469514765,"grip":0.63904508259042,"spin":-0.6494933921684306,"ballMass":0.08151147620346855,"ballDia":2.783008548788516,"Cd":0.4203158581241543,"ClK":1.000626291537814},{"draw":344,"state":1,"y":7.39,"rpm":5885,"margin":0.0334815846585772,"angle":44.07160492196618,"grip":0.637505863540134,"spin":-0.5947736676231234,"ballMass":0.06312807860989685,"ballDia":2.8081905083595977,"Cd":0.516211966514147,"ClK":0.9145978546852193},{"draw":384,"state":1,"y":7.39,"rpm":5945,"margin":0.025358467318216338,"angle":43.824677212949446,"grip":0.6702751046705979,"spin":-0.6804685557582706,"ballMass":0.06872812795871722,"ballDia":2.8054869026627607,"Cd":0.4750852289407346,"ClK":1.0511777951662655}]}
+46.1s MC new {"per":{"10":{"scored":1200,"loMed":3310,"hiMed":3820},"12":{"scored":1200,"loMed":3610,"hiMed":4135},"15":{"scored":1200,"loMed":4570,"hiMed":5080},"18":{"scored":600,"loMed":null,"hiMed":null},"7.39":{"scored":1200,"loMed":3100,"hiMed":3565}},"anyAt12Pct":100,"fixed4000Pct":60.333333333333336}
+46.3s ml dataset 30000 score rate 0.022266666666666667
+46.4s old12 best 6000 short -23.14286671338209
+46.4s new12 window [{"lo":3581.8,"hi":4120.1,"mid":3851,"margin":2.79}] sweet {"lo":3581.8,"hi":4120.1,"mid":3851,"margin":2.79}
+46.5s new 7.39 [{"lo":3077.5,"hi":3556.9,"mid":3317.2,"margin":3.98}] {"lo":3077.5,"hi":3556.9,"mid":3317.2,"margin":3.98}
+46.5s new 10 [{"lo":3296.9,"hi":3810.9,"mid":3553.9,"margin":3.33}] {"lo":3296.9,"hi":3810.9,"mid":3553.9,"margin":3.33}
+46.5s new 15 [{"lo":4531.5,"hi":5049.9,"mid":4790.7,"margin":1.34}] {"lo":4531.5,"hi":5049.9,"mid":4790.7,"margin":1.34}
+46.5s new 16 [{"lo":5280.1,"hi":5621.1,"mid":5450.6,"margin":0.61}] {"lo":5280.1,"hi":5621.1,"mid":5450.6,"margin":0.61}
+46.5s old 7.39 state 1 best 6000 lowRim -1.8169794500652754 crossed true
+46.6s old 7.39 state 0 best 6000 undefined -9 crossed undefined
+46.6s old 12 state 0 best 6000 undefined -9 crossed undefined
+46.6s old 20 state 0 best 6000 undefined -9 crossed undefined
+46.6s ALL DONE

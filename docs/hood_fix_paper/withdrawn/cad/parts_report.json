@@ -1,0 +1,115 @@
+{
+ "source": "master2.step",
+ "source_md5": "fe9678d5ce1fd808d9de7b74e7eba3a7",
+ "source_size_bytes": 63572897,
+ "units": "mm",
+ "parts": {
+  "Left": {
+   "name": "Left Ball Guide",
+   "file": "Left_Ball_Guide.step",
+   "file_bytes": 349114,
+   "file_md5": "dc9658a173267ee088e7e148495c9afd",
+   "product_name_in_file": true,
+   "solids_in_file": 1,
+   "valid": true,
+   "source_cad_bbox_mm": [
+    11.002,
+    26.008,
+    -144.185,
+    -26.275,
+    186.16,
+    258.739
+   ],
+   "source_volume_mm3": 10573.52,
+   "source_area_mm2": 6252.4,
+   "source_faces": 23,
+   "source_valid": true,
+   "print_bbox_mm": [
+    -36.29,
+    36.29,
+    -58.955,
+    58.955,
+    0.0,
+    15.005
+   ],
+   "print_xyz_extent_mm": [
+    72.58,
+    117.91,
+    15.01
+   ],
+   "bed_contact_area_mm2": 1179.9,
+   "file_bbox_mm": [
+    -36.29,
+    36.29,
+    -58.955,
+    58.955,
+    -0.0,
+    15.005
+   ],
+   "file_volume_mm3": 10573.52,
+   "file_area_mm2": 6252.4,
+   "common_volume_with_source_mm3": 10573.52,
+   "overlap_with_source": 1.0,
+   "checks_passed": true
+  },
+  "Right": {
+   "name": "Right Ball Guide",
+   "file": "Right_Ball_Guide.step",
+   "file_bytes": 345765,
+   "file_md5": "cc9704e6eb4edc2025de758ad664d698",
+   "product_name_in_file": true,
+   "solids_in_file": 1,
+   "valid": true,
+   "source_cad_bbox_mm": [
+    -25.998,
+    -10.992,
+    -144.186,
+    -26.278,
+    186.16,
+    258.738
+   ],
+   "source_volume_mm3": 10573.37,
+   "source_area_mm2": 6252.3,
+   "source_faces": 23,
+   "source_valid": true,
+   "print_bbox_mm": [
+    -36.289,
+    36.289,
+    -58.954,
+    58.954,
+    0.0,
+    15.006
+   ],
+   "print_xyz_extent_mm": [
+    72.58,
+    117.91,
+    15.01
+   ],
+   "bed_contact_area_mm2": 1179.9,
+   "file_bbox_mm": [
+    -36.289,
+    36.289,
+    -58.954,
+    58.954,
+    -0.0,
+    15.006
+   ],
+   "file_volume_mm3": 10573.37,
+   "file_area_mm2": 6252.3,
+   "common_volume_with_source_mm3": 10573.37,
+   "overlap_with_source": 1.0,
+   "checks_passed": true
+  }
+ },
+ "mirror_check_cad": {
+  "plane": "x = 0",
+  "is_mirror_pair": true,
+  "max_centre_of_mass_diff_mm": 0.0111,
+  "max_face_area_diff_mm2": 0.03,
+  "faces_mirror_left": 23,
+  "faces_right": 23,
+  "volume_left_mm3": 10573.52,
+  "volume_right_mm3": 10573.37
+ },
+ "all_checks_passed": true
+}
